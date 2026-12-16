@@ -3,13 +3,17 @@
 import os
 import streamlit as st
 
+from frontend.components.theme import apply_theme, page_hero
+
 from frontend.services.api_client import APIError, get_api
 from frontend.services.validation import MAX_UPLOAD_BYTES, decode_log_upload, validate_incident_fields
 
 st.set_page_config(page_title="Submit Incident | RecallX", page_icon="◈", layout="wide")
 
-st.title("Submit an incident")
-st.caption("Provide the incident context. The backend scans and redacts content before persistence or external AI/memory calls.")
+apply_theme("Submit incident")
+page_hero("INCIDENT INTAKE", "Submit an incident.", "Capture the signal, sanitize sensitive details, and start an engineer-led investigation.")
+
+
 mode = os.getenv("RECALLX_API_MODE", "mock").lower()
 if mode == "mock":
     st.warning("DEMO / MOCK DATA — submission, redaction preview, analysis, and memory are simulated.")

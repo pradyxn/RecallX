@@ -3,13 +3,17 @@
 import os
 import streamlit as st
 
+from frontend.components.theme import apply_theme, page_hero
+
 from frontend.components.presentation import memory_display_allowed, outcome_label, severity_label
 from frontend.services.api_client import APIError, get_api
 
 st.set_page_config(page_title="AI Investigation | RecallX", page_icon="◈", layout="wide")
 
-st.title("AI investigation")
-st.caption("AI-generated causes are hypotheses. Recommendations are not executed automatically; an engineer must investigate and record the outcome.")
+apply_theme("AI investigation")
+page_hero("INVESTIGATION WORKSPACE", "Investigate with context.", "Review evidence-backed hypotheses, historical context, and recommendations without surrendering engineer control.")
+
+
 if os.getenv("RECALLX_API_MODE", "mock").lower() == "mock":
     st.warning("DEMO / MOCK DATA — the investigation and retrieved memories below are synthetic simulations.")
 
