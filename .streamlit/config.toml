@@ -1,0 +1,6 @@
+[server]
+# Matches frontend.services.validation.MAX_UPLOAD_BYTES (1 MiB).
+maxUploadSize = 1
+
+[browser]
+gatherUsageStats = false
