@@ -105,3 +105,7 @@ def test_modified_recommendation_and_attempted_failure_are_distinct():
     assert api.recommendations[second["id"]]["status"] == "attempted_failed"
     assert api.incidents[incident["id"]]["root_cause_status"] == "confirmed"
     assert api.incidents[incident["id"]]["confirmed_root_cause"] == "Network connectivity interruption"
+
+
+def test_mock_health_matches_frozen_contract():
+    assert MockAPI().health() == {"status": "ok", "version": "1.0.0"}

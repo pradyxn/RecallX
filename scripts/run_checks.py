@@ -19,7 +19,8 @@ def main() -> int:
     checks = [
         ("Python syntax", [sys.executable, "-m", "compileall", "-q", "frontend", "backend/app/security", "scripts"]),
         ("Frontend and security tests", [sys.executable, "-m", "pytest", "-q", "tests/frontend", "tests/security"]),
-        ("Git whitespace check", ["git", "diff", "--check"]),
+        ("Git whitespace check (feature branch vs main)", ["git", "diff", "--check", "main...HEAD"]),
+        ("Git whitespace check (working tree)", ["git", "diff", "--check"]),
     ]
     results = [run(label, command) for label, command in checks]
     print(f"\n{sum(results)}/{len(results)} checks passed.")

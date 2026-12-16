@@ -124,10 +124,10 @@ def main() -> int:
                 manual_useful_ms = None
                 useful = None
                 if not args.non_interactive:
+                    before = time.perf_counter()
                     print(f"\nCase {index}/5 · memory={'ON' if enabled else 'OFF'}")
                     print("Expected cause (for reviewer):", case["expected_root_cause"])
                     print("Predicted causes:", json.dumps(predicted, ensure_ascii=False, indent=2))
-                    before = time.perf_counter()
                     answer = input("Press Enter when a useful diagnosis is identified; type 'skip' to omit timing: ").strip().lower()
                     if answer != "skip":
                         manual_useful_ms = round((time.perf_counter() - before + api_elapsed_ms / 1000) * 1000, 2)
