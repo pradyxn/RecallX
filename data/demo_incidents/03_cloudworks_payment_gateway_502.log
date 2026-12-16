@@ -1,0 +1,4 @@
+2026-12-16T11:03:44Z INFO service=payment-api env=production-simulated request_id=req-cw-2001 event=payment_authorization_started
+2026-12-16T11:03:45Z ERROR service=payment-api upstream=payment-gateway status=502 error=bad_gateway request_id=req-cw-2001
+2026-12-16T11:03:45Z WARN service=api-proxy upstream_timeout_ms=2000 route=/v1/payments/authorize
+2026-12-16T11:03:46Z ERROR service=payment-api event=authorization_failed retryable=true request_id=req-cw-2001

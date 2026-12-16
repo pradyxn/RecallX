@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "environment": "production-simulated",
+  "incidents": [
+    {"file": "01_technova_first_database_timeout.log", "company_id": "technova", "title": "First database connection timeout", "service_name": "order-service", "expected_root_cause": "Database connection-pool exhaustion", "expected_resolution": "Corrected database pool configuration"},
+    {"file": "02_technova_similar_database_timeout.log", "company_id": "technova", "title": "Similar order database timeout", "service_name": "order-service", "expected_root_cause": "Database connection-pool exhaustion", "expected_resolution": "Adjusted pool limits and acquisition timeout"},
+    {"file": "03_cloudworks_payment_gateway_502.log", "company_id": "cloudworks", "title": "Payment API gateway HTTP 502", "service_name": "payment-api", "expected_root_cause": "Payment gateway upstream failure", "expected_resolution": "Restored gateway upstream health"},
+    {"file": "04_technova_network_root_cause.log", "company_id": "technova", "title": "Database timeout caused by network connectivity", "service_name": "order-service", "expected_root_cause": "Network connectivity interruption between application and database subnets", "expected_resolution": "Restored the network route and verified packet loss returned to baseline"}
+  ]
+}
