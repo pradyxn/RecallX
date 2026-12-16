@@ -1,0 +1,8 @@
+{
+  "company_id": "technova",
+  "title": "Order service database timeout",
+  "service_name": "order-service",
+  "environment": "production-simulated",
+  "source_type": "manual",
+  "content": "2026-12-16T10:12:43Z ERROR database connection timeout"
+}
