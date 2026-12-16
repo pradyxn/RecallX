@@ -67,22 +67,17 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Fill backend-only secrets in `.env`. Never commit `.env`, database files, API keys, or secrets. The Streamlit frontend receives only `FRONTEND_BACKEND_URL` and `RECALLX_API_MODE`.
+The Streamlit upload limit is set to 1 MiB in `.streamlit/config.toml` and enforced again by the frontend upload validator. Fill backend-only secrets in `.env`. Never commit `.env`, database files, API keys, or secrets. Only the backend process may load the root `.env`. The Streamlit frontend deliberately does **not** call `load_dotenv`; it reads only `FRONTEND_BACKEND_URL` and `RECALLX_API_MODE` from its own process environment. Do not source the root `.env` into the shell used to launch Streamlit.
 
 ## Running the applications
 
 ### Mock mode (frontend can run independently)
 
-Set in `.env`:
-
-```dotenv
-RECALLX_API_MODE=mock
-FRONTEND_BACKEND_URL=http://127.0.0.1:8000
-```
-
-Run:
+The default mode is `mock`, so no root `.env` loading is needed by Streamlit. Optionally set only the two frontend variables in the shell:
 
 ```bash
+export RECALLX_API_MODE=mock
+export FRONTEND_BACKEND_URL=http://127.0.0.1:8000
 streamlit run frontend/app.py
 ```
 
@@ -90,12 +85,14 @@ Mock mode simulates submission, analysis, company-scoped memory recall, feedback
 
 ### Real API mode
 
-Set:
+Start the backend in its own terminal so it can load backend secrets from `.env`. In a separate frontend terminal, set only the public backend URL and mode:
 
-```dotenv
-RECALLX_API_MODE=real
-FRONTEND_BACKEND_URL=http://127.0.0.1:8000
+```bash
+export RECALLX_API_MODE=real
+export FRONTEND_BACKEND_URL=http://127.0.0.1:8000
 ```
+
+On PowerShell, use `$env:RECALLX_API_MODE = "real"` and `$env:FRONTEND_BACKEND_URL = "http://127.0.0.1:8000"`. Do not source or load the root `.env` into the Streamlit process.
 
 After Maitreyi's FastAPI backend is implemented and configured, start it from the project root:
 
@@ -176,6 +173,18 @@ RECALLX_API_MODE=real python scripts/evaluate_memory.py
 The script runs five retrieval queries, calculates Recall@1 against expected source incidents, runs paired Memory OFF/ON investigations using the same incident inputs, records API latency, and optionally prompts for manual root-cause and useful-diagnosis review. No feedback is posted during the paired analysis runs, preventing test-incident retention from contaminating its own comparison. Results are written to `data/memory_evaluation.json` and must be interpreted as measurements, not guaranteed improvements.
 
 Use `--non-interactive` to skip manual prompts; in that mode manual root-cause accuracy and time-to-useful-diagnosis remain unmeasured.
+
+## GitHub remote handoff
+
+The working repository currently exists as a local Git repository because the connected GitHub operations cannot create a new remote repository. To publish it, create an empty repository named `RecallX` under the `pradyxn` GitHub account, add Maitreyi as a collaborator, then from this project directory run:
+
+```bash
+git remote add origin https://github.com/pradyxn/RecallX.git
+git push -u origin main
+git push -u origin feat/pradyun-frontend
+```
+
+Maitreyi should create her branch from the baseline commit SHA recorded in [`docs/repository_handoff.md`](docs/repository_handoff.md), not from the frontend feature branch.
 
 ## Git workflow and ownership
 
