@@ -59,7 +59,7 @@ class MockAPI:
         self.memories: list[dict] = []
 
     def health(self) -> dict:
-        return {"status": "ok", "version": "1.0.0", "mode": "mock"}
+        return {"status": "ok", "version": "1.0.0"}
 
     def get_companies(self) -> dict:
         return {"items": deepcopy(COMPANIES)}

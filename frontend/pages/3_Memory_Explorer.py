@@ -2,12 +2,10 @@
 
 import os
 import streamlit as st
-from dotenv import load_dotenv
 
 from frontend.components.presentation import outcome_label, severity_label
 from frontend.services.api_client import APIError, get_api
 
-load_dotenv()
 st.set_page_config(page_title="Memory Explorer | RecallX", page_icon="◈", layout="wide")
 
 st.title("Memory Explorer")

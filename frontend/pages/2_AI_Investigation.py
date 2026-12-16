@@ -2,12 +2,10 @@
 
 import os
 import streamlit as st
-from dotenv import load_dotenv
 
 from frontend.components.presentation import memory_display_allowed, outcome_label, severity_label
 from frontend.services.api_client import APIError, get_api
 
-load_dotenv()
 st.set_page_config(page_title="AI Investigation | RecallX", page_icon="◈", layout="wide")
 
 st.title("AI investigation")
@@ -94,6 +92,7 @@ if investigation and investigation.get("incident_id") == incident_id.strip():
             outcome = st.selectbox(
                 "Record engineer outcome",
                 ["confirmed_success", "rejected", "attempted_failed", "modified", "not_investigated"],
+                index=4,
                 format_func=outcome_label,
                 key=f"outcome_{rec_id}",
             )

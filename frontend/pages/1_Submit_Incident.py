@@ -2,12 +2,10 @@
 
 import os
 import streamlit as st
-from dotenv import load_dotenv
 
 from frontend.services.api_client import APIError, get_api
 from frontend.services.validation import MAX_UPLOAD_BYTES, decode_log_upload, validate_incident_fields
 
-load_dotenv()
 st.set_page_config(page_title="Submit Incident | RecallX", page_icon="◈", layout="wide")
 
 st.title("Submit an incident")
@@ -29,6 +27,14 @@ if not company_options:
     st.error("The backend returned no companies.")
     st.stop()
 
+input_source = st.radio("Incident input", ["Paste logs", "Upload .log / .txt"], horizontal=True)
+uploaded = st.file_uploader(
+    "Log file",
+    type=["log", "txt"],
+    disabled=input_source != "Upload .log / .txt",
+    help=f"UTF-8 text only. Maximum {MAX_UPLOAD_BYTES:,} bytes.",
+)
+
 with st.form("incident_submission", clear_on_submit=False):
     left, right = st.columns(2)
     with left:
@@ -37,8 +43,6 @@ with st.form("incident_submission", clear_on_submit=False):
         service_name = st.text_input("Service name", placeholder="order-service")
     with right:
         environment = st.text_input("Environment", value="production-simulated")
-        input_source = st.radio("Incident input", ["Paste logs", "Upload .log / .txt"], horizontal=True)
-        uploaded = st.file_uploader("Log file", type=["log", "txt"], disabled=input_source != "Upload .log / .txt", help=f"UTF-8 text only. Maximum {MAX_UPLOAD_BYTES:,} bytes.")
 
     manual_content = st.text_area(
         "Incident logs / error context",
