@@ -4,7 +4,6 @@
 
 - Baseline on `main`: `2a592db5781088aee0e9c29c8253ca63aa2b12f2`
 - Pradyun feature branch: `feat/pradyun-frontend`
-- Current Pradyun branch head: `b9606c3c8d5dcaa939a2ed4af872d8bafe9139c6` (this SHA will change if more commits are added)
 
 The baseline commit contains the frozen contract, examples, required folder scaffold, `.gitignore`, `.env.example`, initial `requirements.txt`, README, and the fail-closed Privacy Guard interface scaffold. The frontend feature branch starts from exactly that baseline.
 
