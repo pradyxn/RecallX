@@ -9,7 +9,6 @@ pydantic>=2.8,<3.0
 python-multipart>=0.0.9,<1.0
 python-dotenv>=1.0,<2.0
 groq>=0.18,<2.0
-hindsight-client
-
+hindsight-client==1.3.2
 # Tests and tooling
 pytest>=8.3,<10.0
