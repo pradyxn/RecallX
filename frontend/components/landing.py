@@ -47,22 +47,22 @@ canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px
 @media(max-width:720px){.pin .step{font-size:9px;padding:8px 4px}.pin .step:before{display:none}.pin .floor{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pin .step:last-child{grid-column:span 2}.step-detail{padding:11px 13px}.workflow-actions{gap:7px}.workflow-actions .btn{font-size:10px;padding:0 11px}.disc{opacity:.5}}
 @media(prefers-reduced-motion: reduce){.pin{height:auto}.hold{position:static;height:auto}.pin .step{opacity:1}.disc,.run div{animation:none!important}.arc{animation:none!important}}
 </style></head><body><canvas id="dust" aria-hidden="true"></canvas>
-<nav aria-label="Primary"><b>RecallX</b><span class="links"><a href="#top">Overview</a><a href="#memory">Memory</a><a href="#how">How it works</a><a href="#platform">Platform</a></span><a class="btn p" href="/Submit_Incident" target="_top">Submit incident</a></nav>
+<nav aria-label="Primary"><b>RecallX</b><span class="links"><a href="#top">Overview</a><a href="#memory">Memory</a><a href="#how">How it works</a><a href="#platform">Platform</a></span><a class="btn p" href="/?rx_page=submit" target="_top">Submit incident</a></nav>
 <header class="hero wrap" id="top"><h1>Every incident leaves<br>a <span>smarter team</span> behind.</h1><p>Investigate production incidents with AI, recall what your team has already verified, and keep every decision with an engineer.</p>
-<div class="cta"><a class="btn p" href="/AI_Investigation" target="_top">Open investigation</a><a class="btn" href="/Memory_Explorer" target="_top">Explore memory</a></div></header>
+<div class="cta"><a class="btn p" href="/?rx_page=investigation" target="_top">Open investigation</a><a class="btn" href="/?rx_page=memory" target="_top">Explore memory</a></div></header>
 <div class="stage"><div class="arc"></div><div class="wrap"><div class="app" id="stage"><div class="side"><div class="sideitem">Overview</div><div class="sideitem">Incidents</div><div class="sideitem">Investigation</div><div class="sideitem">Memory</div></div>
 <div class="main"><div class="tile">Sanitized logs<div class="sk"></div><div class="sk" style="width:60%"></div></div><div class="tile">Recalled history<div class="sk"></div><div class="sk" style="width:75%"></div></div><div class="tile">Engineer outcome<div class="sk"></div><div class="sk" style="width:45%"></div></div>
 <div class="tile wide">Possible causes, unconfirmed<div class="sk"></div><div class="sk" style="width:80%"></div><div class="sk" style="width:65%"></div></div><div class="tile">Recommendations<div class="sk"></div><div class="sk" style="width:70%"></div></div></div></div><p class="note">Illustrative preview</p></div></div>
 <div class="run" aria-hidden="true"><div>Recall. Investigate. Verify. Learn. Recall. Investigate. Verify. Learn. </div></div>
 <div class="wrap">
-<section id="how" class="pin"><div class="hold"><h2>How an incident becomes memory</h2><canvas class="gl" id="ring" aria-hidden="true"></canvas><div class="floor" role="group" aria-label="RecallX incident workflow"><button class="step on" type="button" data-stage="0" data-number="01" aria-pressed="true">Incident submitted</button><button class="step" type="button" data-stage="1" data-number="02" aria-pressed="false">AI investigation</button><button class="step" type="button" data-stage="2" data-number="03" aria-pressed="false">Engineer verification</button><button class="step" type="button" data-stage="3" data-number="04" aria-pressed="false">Memory retained</button><button class="step" type="button" data-stage="4" data-number="05" aria-pressed="false">Future recall</button></div><div class="step-detail" aria-live="polite"><div><strong id="stage-title">01 — Incident submitted</strong><p id="stage-copy">An engineer records the affected service, company context and supporting logs. Sensitive values are sanitized before analysis.</p></div></div><div class="workflow-actions"><a class="btn p" href="/Submit_Incident" target="_top">Submit an incident ↗</a><a class="btn" href="/AI_Investigation" target="_top">Explore AI investigation ↗</a><a class="btn" href="/Memory_Explorer" target="_top">Open memory explorer ↗</a></div></div></section>
+<section id="how" class="pin"><div class="hold"><h2>How an incident becomes memory</h2><canvas class="gl" id="ring" aria-hidden="true"></canvas><div class="floor" role="group" aria-label="RecallX incident workflow"><button class="step on" type="button" data-stage="0" data-number="01" aria-pressed="true">Incident submitted</button><button class="step" type="button" data-stage="1" data-number="02" aria-pressed="false">AI investigation</button><button class="step" type="button" data-stage="2" data-number="03" aria-pressed="false">Engineer verification</button><button class="step" type="button" data-stage="3" data-number="04" aria-pressed="false">Memory retained</button><button class="step" type="button" data-stage="4" data-number="05" aria-pressed="false">Future recall</button></div><div class="step-detail" aria-live="polite"><div><strong id="stage-title">01 — Incident submitted</strong><p id="stage-copy">An engineer records the affected service, company context and supporting logs. Sensitive values are sanitized before analysis.</p></div></div><div class="workflow-actions"><a class="btn p" href="/?rx_page=submit" target="_top">Submit an incident ↗</a><a class="btn" href="/?rx_page=investigation" target="_top">Explore AI investigation ↗</a><a class="btn" href="/?rx_page=memory" target="_top">Open memory explorer ↗</a></div></div></section>
 <section id="platform" class="reveal"><h2>Built so engineers stay in charge</h2><div class="bento">
 <div class="card big"><h3>Privacy Guard</h3><p>The backend redacts emails, IP addresses, passwords and API keys before storage or external AI.</p></div>
 <div class="card big" id="memory"><h3>Company-isolated memory</h3><p>TechNova and CloudWorks each recall only their own history.</p></div>
 <div class="card"><h3>Memory on or off</h3><p>Compare an investigation with and without past experience.</p></div>
 <div class="card"><h3>Verified outcomes</h3><p>Record what worked, what failed and why.</p></div>
 <div class="card"><h3>Decision support</h3><p>Causes stay unconfirmed until an engineer verifies them.</p></div></div></section>
-<div class="end reveal"><canvas class="gl disc" aria-hidden="true"></canvas><canvas class="gl disc" aria-hidden="true"></canvas><h2>Remember. <span style="color:#7ff0bd">Resolve.</span></h2><div class="cta"><a class="btn p" href="/Submit_Incident" target="_top">Submit incident ↗</a><a class="btn" href="/AI_Investigation" target="_top">AI investigation ↗</a><a class="btn" href="/Memory_Explorer" target="_top">Memory explorer ↗</a></div></div></div>
+<div class="end reveal"><canvas class="gl disc" aria-hidden="true"></canvas><canvas class="gl disc" aria-hidden="true"></canvas><h2>Remember. <span style="color:#7ff0bd">Resolve.</span></h2><div class="cta"><a class="btn p" href="/?rx_page=submit" target="_top">Submit incident ↗</a><a class="btn" href="/?rx_page=investigation" target="_top">AI investigation ↗</a><a class="btn" href="/?rx_page=memory" target="_top">Memory explorer ↗</a></div></div></div>
 <script>
 (() => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -296,15 +296,20 @@ canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px
       go(link.getAttribute('href'));
     });
   });
-  const routes = { Overview: 'Overview', Incidents: 'Submit_Incident', Investigation: 'AI_Investigation', Memory: 'Memory_Explorer' };
+  const routes = {
+    Overview: '/?rx_page=overview',
+    Incidents: '/?rx_page=submit',
+    Investigation: '/?rx_page=investigation',
+    Memory: '/?rx_page=memory'
+  };
   document.querySelectorAll('.sideitem').forEach(item => {
     const label = item.textContent.replace(/^[^\p{L}\p{N}]*/u, '');
     if (routes[label]) {
       item.tabIndex = 0;
       item.role = 'link';
-      item.onclick = () => go('/' + routes[label]);
+      item.onclick = () => go(routes[label]);
       item.onkeydown = event => {
-        if (event.key === 'Enter' || event.key === ' ') go('/' + routes[label]);
+        if (event.key === 'Enter' || event.key === ' ') go(routes[label]);
       };
     }
   });
