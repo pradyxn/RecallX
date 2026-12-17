@@ -1,0 +1,350 @@
+
+"""
+RecallX Hindsight memory integration.
+
+Only sanitized incident context and engineer feedback
+are eligible for persistent memory.
+"""
+
+from dataclasses import dataclass
+from typing import Any
+
+from hindsight_client import Hindsight
+
+from backend.app.core.config import get_settings
+from backend.app.models.domain import (
+    Incident,
+    Feedback,
+    Recommendation,
+    FeedbackOutcome,
+)
+from backend.app.services.company_memory import (
+    get_company_memory_config,
+    get_hindsight_bank_id,
+    normalize_company_id,
+)
+
+
+class HindsightConfigurationError(RuntimeError):
+    """Raised when Hindsight configuration is incomplete."""
+
+
+class HindsightOperationError(RuntimeError):
+    """Raised when a Hindsight operation fails."""
+
+
+@dataclass(frozen=True)
+class RecalledMemory:
+    id: str
+    summary: str
+    memory_type: str
+    source_incident_id: str | None = None
+    outcome: str = "unknown"
+
+
+class HindsightMemory:
+    """Company-isolated Hindsight memory operations."""
+
+    def __init__(
+        self,
+        client: Any | None = None,
+    ) -> None:
+        self.settings = get_settings()
+        self._client = client
+
+    def _get_client(self) -> Any:
+        """Create one reusable Hindsight client."""
+
+        if self._client is not None:
+            return self._client
+
+        if not self.settings.hindsight_base_url:
+            raise HindsightConfigurationError(
+                "Hindsight base URL is not configured."
+            )
+
+        if not self.settings.hindsight_api_key:
+            raise HindsightConfigurationError(
+                "Hindsight API key is not configured."
+            )
+
+        try:
+            self._client = Hindsight(
+                base_url=self.settings.hindsight_base_url,
+                api_key=self.settings.hindsight_api_key,
+                timeout=30.0,
+            )
+        except Exception as exc:
+            raise HindsightOperationError(
+                "Could not initialize Hindsight."
+            ) from exc
+
+        return self._client
+
+    def _get_bank_id(self, company_id: str) -> str:
+        """Resolve a bank using approved server-side configuration."""
+
+        company_id = normalize_company_id(company_id)
+        config = get_company_memory_config(company_id)
+
+        bank_id = get_hindsight_bank_id(company_id)
+
+        if not bank_id:
+            raise HindsightConfigurationError(
+                f"Hindsight bank is not configured for "
+                f"{config.company_id}."
+            )
+
+        return bank_id
+
+    def retain_feedback(
+        self,
+        incident: Incident,
+        feedback: Feedback,
+        recommendation: Recommendation | None = None,
+    ) -> bool:
+        """
+        Retain sanitized incident context and engineer feedback.
+
+        NOT_INVESTIGATED is never retained as a failure.
+        """
+
+        if feedback.incident_id != incident.id:
+            raise ValueError(
+                "Feedback does not belong to this incident."
+            )
+
+        outcome = feedback.outcome
+
+        if outcome == FeedbackOutcome.NOT_INVESTIGATED:
+            return False
+
+        if (
+            outcome == FeedbackOutcome.CONFIRMED_SUCCESS
+            and (
+                not feedback.confirmed_root_cause
+                or not feedback.resolution
+            )
+        ):
+            raise ValueError(
+                "Successful feedback requires a confirmed "
+                "root cause and resolution."
+            )
+
+        if (
+            outcome in {
+                FeedbackOutcome.REJECTED,
+                FeedbackOutcome.ATTEMPTED_FAILED,
+            }
+            and not feedback.reason
+        ):
+            raise ValueError(
+                "Rejected and failed feedback require a reason."
+            )
+
+        if (
+            outcome == FeedbackOutcome.MODIFIED
+            and not feedback.modified_recommendation
+        ):
+            raise ValueError(
+                "Modified feedback requires the modified action."
+            )
+
+        if recommendation and (
+            recommendation.incident_id != incident.id
+        ):
+            raise ValueError(
+                "Recommendation does not belong to this incident."
+            )
+
+        company_id = normalize_company_id(incident.company_id)
+        bank_id = self._get_bank_id(company_id)
+
+        original_action = (
+            recommendation.action
+            if recommendation
+            else "No linked recommendation"
+        )
+
+        content_parts = [
+            f"Incident: {incident.title}",
+            f"Service: {incident.service_name}",
+            f"Environment: {incident.environment}",
+            f"Company: {company_id}",
+            f"Outcome: {outcome.value}",
+            f"Original recommendation: {original_action}",
+        ]
+
+        # This field must already have passed through PrivacyGuard.
+        if incident.sanitized_content:
+            content_parts.append(
+                "Sanitized incident details: "
+                f"{incident.sanitized_content}"
+            )
+
+        if incident.category:
+            content_parts.append(
+                f"Category: {incident.category}"
+            )
+
+        if feedback.confirmed_root_cause:
+            content_parts.append(
+                "Engineer-confirmed root cause: "
+                f"{feedback.confirmed_root_cause}"
+            )
+
+        if feedback.resolution:
+            content_parts.append(
+                f"Verified resolution: {feedback.resolution}"
+            )
+
+        if feedback.reason:
+            content_parts.append(
+                f"Engineer feedback context: {feedback.reason}"
+            )
+
+        if feedback.modified_recommendation:
+            content_parts.append(
+                "Modified recommendation: "
+                f"{feedback.modified_recommendation}"
+            )
+
+        if outcome == FeedbackOutcome.ATTEMPTED_FAILED:
+            content_parts.append(
+                "Learning: This attempted action did not resolve "
+                "this incident. Preserve the incident context; "
+                "do not generalize this failure to every service."
+            )
+
+        if outcome == FeedbackOutcome.REJECTED:
+            content_parts.append(
+                "Learning: The engineer rejected this recommendation. "
+                "This does not by itself prove the recommendation "
+                "was technically incorrect."
+            )
+
+        content = "\n".join(content_parts)
+
+        metadata = {
+            "company_id": company_id,
+            "source_incident_id": incident.id,
+            "service_name": incident.service_name,
+            "category": incident.category or "",
+            "environment": incident.environment,
+            "original_recommendation": original_action,
+            "outcome": outcome.value,
+            "confirmed_root_cause": (
+                feedback.confirmed_root_cause or ""
+            ),
+            "resolution": feedback.resolution or "",
+            "failure_context": (
+                feedback.reason
+                if outcome == FeedbackOutcome.ATTEMPTED_FAILED
+                else ""
+            ),
+        }
+
+        try:
+            response = self._get_client().retain(
+                bank_id=bank_id,
+                content=content,
+                context=(
+                    "RecallX engineer-confirmed incident feedback. "
+                    "Use this as contextual operational learning."
+                ),
+                metadata=metadata,
+                document_id=f"recallx-{feedback.id}",
+                retain_async=False,
+            )
+
+            if not response.success:
+                raise HindsightOperationError(
+                    "Hindsight did not confirm memory retention."
+                )
+
+            return True
+
+        except HindsightOperationError:
+            raise
+
+        except Exception as exc:
+            raise HindsightOperationError(
+                "Hindsight could not retain incident feedback."
+            ) from exc
+
+    def recall(
+        self,
+        company_id: str,
+        query: str,
+        limit: int = 5,
+    ) -> list[RecalledMemory]:
+        """Recall relevant memories from the approved company bank."""
+
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("Recall query cannot be empty.")
+
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise ValueError("Recall limit must be an integer.")
+
+        if not 1 <= limit <= 20:
+            raise ValueError(
+                "Recall limit must be between 1 and 20."
+            )
+
+        bank_id = self._get_bank_id(company_id)
+
+        try:
+            response = self._get_client().recall(
+                bank_id=bank_id,
+                query=query.strip(),
+                budget="mid",
+            )
+
+            results: list[RecalledMemory] = []
+
+            for memory in response.results[:limit]:
+                metadata = getattr(
+                    memory,
+                    "metadata",
+                    None,
+                ) or {}
+
+                # Extract metadata without assuming it is always a dict.
+                if isinstance(metadata, dict):
+                    metadata_dict = metadata
+                elif hasattr(metadata, "model_dump"):
+                    metadata_dict = metadata.model_dump()
+                elif hasattr(metadata, "__dict__"):
+                    metadata_dict = vars(metadata)
+                else:
+                    metadata_dict = {}
+
+                results.append(
+                    RecalledMemory(
+                        id=str(
+                            getattr(memory, "id", "") or ""
+                        ),
+                        summary=str(
+                            getattr(memory, "text", "") or ""
+                        ),
+                        memory_type=str(
+                            getattr(memory, "type", "unknown")
+                        ),
+                        source_incident_id=metadata_dict.get(
+                            "source_incident_id"
+                        ),
+                        outcome=str(
+                            metadata_dict.get(
+                                "outcome",
+                                "unknown",
+                            )
+                        ),
+                    )
+                )
+
+            return results
+
+        except Exception as exc:
+            raise HindsightOperationError(
+                "Hindsight could not recall memories."
+            ) from exc
