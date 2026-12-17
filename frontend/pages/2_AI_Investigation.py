@@ -93,12 +93,34 @@ if st.button(
 
         st.session_state["current_investigation"] = investigation
         st.session_state["current_incident_id"] = incident_id.strip()
+        # Retain paired runs so engineers can compare Memory OFF and ON.
+        paired_runs = st.session_state.setdefault("impact_runs", {})
+        paired_runs.setdefault(incident_id.strip(), {})[memory_enabled] = investigation
 
         st.success("Investigation completed.")
 
     except APIError as exc:
         st.error(f"Investigation failed ({exc.code}): {exc}")
 
+
+runs = st.session_state.get("impact_runs", {}).get(incident_id.strip(), {})
+if runs:
+    st.subheader("Memory impact comparison")
+    comparison_columns = st.columns(2)
+    for column, enabled in zip(comparison_columns, (False, True)):
+        with column.container(border=True):
+            st.markdown("**With memory**" if enabled else "**Without memory**")
+            run = runs.get(enabled)
+            if not run:
+                state = "on" if enabled else "off"
+                st.caption(f"Run this incident with memory turned {state} to complete the comparison.")
+                continue
+            memories = memory_display_allowed(enabled, run.get("recalled_memories"))
+            st.metric("Historical incidents recalled", len(memories))
+            for memory in memories:
+                st.caption(memory.get("summary", "Historical incident"))
+            for recommendation in run.get("recommendations", []):
+                st.write("- " + recommendation.get("title", "Recommendation"))
 
 investigation = st.session_state.get("current_investigation")
 
