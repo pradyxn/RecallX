@@ -109,3 +109,27 @@ def test_modified_recommendation_and_attempted_failure_are_distinct():
 
 def test_mock_health_matches_frozen_contract():
     assert MockAPI().health() == {"status": "ok", "version": "1.0.0"}
+
+
+def test_mock_missing_incident_uses_contract_error():
+    from frontend.services.api_client import APIError
+
+    api = MockAPI()
+    with pytest.raises(APIError) as caught:
+        api.get_incident("missing")
+    assert caught.value.status_code == 404
+    assert caught.value.code == "NOT_FOUND"
+
+
+def test_mock_feedback_validation_uses_contract_error():
+    from frontend.services.api_client import APIError
+
+    api = MockAPI()
+    incident = create(api)
+    with pytest.raises(APIError) as caught:
+        api.submit_feedback(incident["id"], {
+            "recommendation_id": None,
+            "outcome": "confirmed_success",
+        })
+    assert caught.value.status_code == 422
+    assert caught.value.code == "VALIDATION_ERROR"
