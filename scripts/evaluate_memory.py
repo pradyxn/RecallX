@@ -71,7 +71,7 @@ def main() -> int:
         "retrieval_cases": [],
         "analysis_cases": [],
         "recall_at_1": None,
-        "recall_at_1_denominator": len(RETRIEVAL_CASES),
+        "recall_at_1_denominator": 0,
         "root_cause_accuracy": {"correct": None, "reviewed": 0, "note": "Requires manual correctness review; not inferred from wording."},
         "time_to_useful_diagnosis": {"measurements": [], "note": "Manual reviewer timing; skipped in non-interactive mode."},
         "measured_api_latency_ms": [],
@@ -82,6 +82,7 @@ def main() -> int:
             raise RuntimeError("Backend health check failed.")
 
         retrieval_hits = 0
+        retrieval_measured = 0
         for case in RETRIEVAL_CASES:
             started = time.perf_counter()
             expected_id = find_expected_id(client, case["company_id"], case["expected_title"])
@@ -89,9 +90,10 @@ def main() -> int:
             elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
             items = result.get("items", [])
             first_id = items[0].get("source_incident_id") if items else None
-            hit = bool(expected_id and first_id == expected_id)
-            if hit:
-                retrieval_hits += 1
+            hit = (first_id == expected_id) if expected_id else None
+            if expected_id:
+                retrieval_measured += 1
+                retrieval_hits += int(hit)
             report["retrieval_cases"].append({
                 **case,
                 "expected_source_incident_id": expected_id,
@@ -101,7 +103,8 @@ def main() -> int:
                 "manual_review_required": expected_id is None,
                 "elapsed_ms": elapsed_ms,
             })
-        report["recall_at_1"] = round(retrieval_hits / len(RETRIEVAL_CASES), 4)
+        report["recall_at_1_denominator"] = retrieval_measured
+        report["recall_at_1"] = round(retrieval_hits / retrieval_measured, 4) if retrieval_measured else None
 
         root_correct = 0
         root_reviewed = 0
