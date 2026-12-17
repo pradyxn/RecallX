@@ -1,8 +1,12 @@
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
+
+from backend.app.db.database import initialize_database
 
 from backend.app.api.routes.companies import (
     router as companies_router,
@@ -21,10 +25,18 @@ from backend.app.api.routes.memories import (
 # FASTAPI APPLICATION
 # --------------------------------------------------
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Initialize the local schema without deleting existing application data."""
+    initialize_database()
+    yield
+
+
 app = FastAPI(
     title="RecallX API",
     description="AI Incident Response and Learning Platform",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 
