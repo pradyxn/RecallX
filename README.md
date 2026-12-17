@@ -203,10 +203,12 @@ git pull --ff-only
 
 Do not independently change the frozen API contract or another participant's owned implementation. Never force-push `main`.
 
-## Known limitations / remaining integration work
+## Known limitations and remaining integration work
 
-- The local shared baseline and Pradyun feature branch are initialized, but the GitHub remote repository must be created before a remote push is possible.
-- Maitreyi's backend implementation and official Hindsight SDK verification are not included in this frontend-owned branch.
-- Streamlit runtime smoke testing must be completed in an environment with `streamlit` installed; Python compilation and pure unit tests do not prove the UI launches.
-- Regex redaction is not a guarantee against all secrets. Treat logs as sensitive and keep backend fail-closed behavior mandatory.
-- Both participants must download and use Band AI Desktop as required by the project brief and retain genuine evidence. This development environment has not performed that desktop-app usage.
+- The GitHub repository and both the shared baseline and Pradyun feature branch are now published. The current default branch is still `feat/pradyun-frontend`; the shared baseline is available explicitly as `main`.
+- Maitreyi's FastAPI routes, database/models/services, Groq integration, Hindsight retrieval/retention, and backend tests are not present in this branch. Backend directories other than the Privacy Guard contain scaffolding only. Real API integration and end-to-end company-isolation verification therefore remain pending.
+- The frontend has been locally smoke-tested in Streamlit in mock mode, including the Overview and the three workspace routes. This does not verify live FastAPI/Groq/Hindsight behavior.
+- The repository does not yet contain a GitHub Actions CI workflow. Run `python scripts/run_checks.py` locally before pushing.
+- Hindsight SDK version and method compatibility must be verified by Maitreyi against the official SDK before backend integration.
+- Regex redaction is a basic privacy layer, not a guarantee against every possible secret. Keep backend fail-closed enforcement mandatory.
+- Both participants must complete the Band AI Desktop usage required by the project brief and retain genuine evidence; this repository does not establish that usage.
