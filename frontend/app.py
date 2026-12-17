@@ -70,4 +70,3 @@ with st.sidebar:
     )
 
 render_landing_page(height=920)
-    
