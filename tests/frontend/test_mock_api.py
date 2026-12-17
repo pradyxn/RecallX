@@ -1,3 +1,5 @@
+import pytest
+
 from frontend.components.presentation import memory_display_allowed
 from frontend.services.mock_api import MockAPI
 
