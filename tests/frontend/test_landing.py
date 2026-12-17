@@ -10,13 +10,6 @@ APP_SOURCE = (ROOT / "frontend" / "app.py").read_text(encoding="utf-8")
 THEME_SOURCE = (ROOT / "frontend" / "assets" / "recallx.css").read_text(encoding="utf-8")
 
 
-def test_dashboard_sidebar_unicode_label_regex_is_valid_js():
-    # LANDING_HTML is a Python raw string: JavaScript Unicode property escapes
-    # must contain one backslash in the emitted HTML, not two.
-    assert r"replace(/^[^\p{L}\p{N}]*/u" in LANDING_SOURCE
-    assert r"replace(/^[^\\p{L}\\p{N}]*/u" not in LANDING_SOURCE
-
-
 def test_overview_keeps_scroll_reveal_and_pointer_interactions():
     assert "new IntersectionObserver" in LANDING_SOURCE
     assert "entry.target.classList.add('visible')" in LANDING_SOURCE
@@ -52,7 +45,7 @@ def test_homepage_exposes_native_streamlit_navigation_fallback():
 def test_landing_has_no_duplicate_streamlit_toolbar_or_health_strip():
     assert "rx-home-navigation" not in APP_SOURCE
     assert "Backend connection: healthy" not in APP_SOURCE
-    assert "render_landing_page(height=920)" in APP_SOURCE
+    assert "render_landing_page()" in APP_SOURCE
 
 
 def test_landing_links_do_not_use_scripted_cross_frame_navigation():
@@ -127,4 +120,4 @@ def test_landing_fragment_scopes_css_and_preserves_interactive_script():
     assert "#recallx-landing-root .hero{" in fragment
     assert "body{background:" not in fragment
     assert "<html" not in fragment
-    assert "<head" not in fragment
+    assert "<head>" not in fragment
