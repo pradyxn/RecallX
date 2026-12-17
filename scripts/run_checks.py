@@ -48,8 +48,8 @@ def run_branch_whitespace_check() -> bool:
 
 def main() -> int:
     checks = [
-        ("Python syntax", ["-m", "compileall", "-q", "frontend", "backend/app/security", "scripts"]),
-        ("Frontend and security tests", ["-m", "pytest", "-q", "tests/frontend", "tests/security"]),
+        ("Python syntax", ["-m", "compileall", "-q", "frontend", "backend/app", "scripts"]),
+        ("Frontend and security tests", ["-m", "pytest", "-q", "tests"]),
     ]
     results = [run(label, [sys.executable, *command]) for label, command in checks]
     results.append(run_branch_whitespace_check())
