@@ -2,6 +2,9 @@
 import json
 import sqlite3
 import uuid
+import logging
+
+logger = logging.getLogger(__name__)
 
 from datetime import datetime, timezone
 from typing import Mapping, Protocol
@@ -437,10 +440,11 @@ class IncidentService:
                 )
             )
 
-        except Exception:
+        except Exception as exc:
+            logger.exception("Groq investigation failed: %s", exc)
             raise InvestigationFailure(
                 "AI investigation failed. Please retry."
-            ) from None
+            ) from exc
 
         analysis = investigation.analysis
 
