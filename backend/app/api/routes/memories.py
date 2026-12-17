@@ -43,7 +43,7 @@ def search_memories(
     Search persistent Hindsight memories.
 
     Company bank selection is performed server-side.
-    Clients cannot provide arbitrary Hindsight bank IDs.
+    Arbitrary bank IDs are never accepted.
     """
 
     try:
@@ -59,17 +59,47 @@ def search_memories(
 
         for memory in memories:
 
-            # The public API requires a source incident ID.
-            # Do not invent one if Hindsight did not return it.
-            if not memory.source_incident_id:
+            source_incident_id = getattr(
+                memory,
+                "source_incident_id",
+                None,
+            )
+
+            # Never invent a source incident ID.
+
+            if not source_incident_id:
                 continue
+
+            memory_id = getattr(
+                memory,
+                "id",
+                None,
+            )
+
+            summary = getattr(
+                memory,
+                "summary",
+                None,
+            )
+
+            # Skip incomplete memory records safely.
+
+            if not memory_id or not summary:
+                continue
+
+            # Older records may not contain outcome metadata.
+
+            outcome = (
+                getattr(memory, "outcome", None)
+                or "unknown"
+            )
 
             items.append(
                 RecalledMemory(
-                    id=memory.id,
-                    source_incident_id=memory.source_incident_id,
-                    summary=memory.summary,
-                    outcome="unknown",
+                    id=str(memory_id),
+                    source_incident_id=str(source_incident_id),
+                    summary=str(summary),
+                    outcome=str(outcome),
                     relevance_reason=(
                         "Retrieved by Hindsight for the supplied "
                         "search query. No separate relevance score "

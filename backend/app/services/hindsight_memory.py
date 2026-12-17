@@ -39,6 +39,7 @@ class RecalledMemory:
     summary: str
     memory_type: str
     source_incident_id: str | None = None
+    outcome: str = "unknown"
 
 
 class HindsightMemory:
@@ -299,7 +300,7 @@ class HindsightMemory:
                 budget="mid",
             )
 
-            results = []
+            results: list[RecalledMemory] = []
 
             for memory in response.results[:limit]:
                 metadata = getattr(
@@ -308,17 +309,35 @@ class HindsightMemory:
                     None,
                 ) or {}
 
+                # Extract metadata without assuming it is always a dict.
+                if isinstance(metadata, dict):
+                    metadata_dict = metadata
+                elif hasattr(metadata, "model_dump"):
+                    metadata_dict = metadata.model_dump()
+                elif hasattr(metadata, "__dict__"):
+                    metadata_dict = vars(metadata)
+                else:
+                    metadata_dict = {}
+
                 results.append(
                     RecalledMemory(
                         id=str(
                             getattr(memory, "id", "") or ""
                         ),
-                        summary=str(memory.text),
+                        summary=str(
+                            getattr(memory, "text", "") or ""
+                        ),
                         memory_type=str(
                             getattr(memory, "type", "unknown")
                         ),
-                        source_incident_id=metadata.get(
+                        source_incident_id=metadata_dict.get(
                             "source_incident_id"
+                        ),
+                        outcome=str(
+                            metadata_dict.get(
+                                "outcome",
+                                "unknown",
+                            )
                         ),
                     )
                 )

@@ -186,7 +186,7 @@ class IncidentService:
         request: CreateIncidentRequest,
     ) -> CreateIncidentResponse:
 
-        # 1. Privacy scanning must happen before persistence.
+        # Privacy scanning must happen before persistence.
 
         try:
             result = self.privacy_scanner.sanitize(
@@ -229,7 +229,7 @@ class IncidentService:
         incident_id = generate_id()
         created_at = current_timestamp()
 
-        # 2. Persist only sanitized content.
+        # Persist only sanitized content.
 
         try:
             with get_connection() as connection:
@@ -353,17 +353,45 @@ class IncidentService:
 
                 for memory in memory_results:
 
+                    memory_id = getattr(memory, "id", None)
+                    memory_summary = getattr(
+                        memory,
+                        "summary",
+                        None,
+                    )
+                    memory_type = getattr(
+                        memory,
+                        "memory_type",
+                        "unknown",
+                    )
+                    source_incident_id = getattr(
+                        memory,
+                        "source_incident_id",
+                        None,
+                    )
+                    memory_outcome = (
+                        getattr(memory, "outcome", None)
+                        or "unknown"
+                    )
+
+                    # Do not inject incomplete memory records.
+
+                    if not memory_id or not memory_summary:
+                        warnings.append(
+                            "An incomplete recalled memory was skipped."
+                        )
+                        continue
+
                     memory_context.append({
-                        "id": memory.id,
-                        "summary": memory.summary,
-                        "memory_type": memory.memory_type,
-                        "source_incident_id": (
-                            memory.source_incident_id
-                        ),
+                        "id": str(memory_id),
+                        "summary": str(memory_summary),
+                        "memory_type": str(memory_type),
+                        "source_incident_id": source_incident_id,
                     })
 
-                    # Do not invent missing source incident IDs.
-                    if not memory.source_incident_id:
+                    # Never invent a source incident ID.
+
+                    if not source_incident_id:
                         warnings.append(
                             "A recalled memory lacked source incident "
                             "metadata and was not included in the "
@@ -373,12 +401,12 @@ class IncidentService:
 
                     recalled_memories.append(
                         APIRecalledMemory(
-                            id=memory.id,
-                            source_incident_id=(
-                                memory.source_incident_id
+                            id=str(memory_id),
+                            source_incident_id=str(
+                                source_incident_id
                             ),
-                            summary=memory.summary,
-                            outcome="unknown",
+                            summary=str(memory_summary),
+                            outcome=str(memory_outcome),
                             relevance_reason=(
                                 "Retrieved by Hindsight for the "
                                 "current incident query. No separate "
@@ -393,7 +421,7 @@ class IncidentService:
                     "Investigation continued without historical memories."
                 )
 
-        # Memory OFF deliberately skips Hindsight recall.
+        # Memory OFF skips recall completely.
         # Feedback retention remains independently available.
 
         # 2. Ask Groq to analyze the incident.
@@ -454,6 +482,11 @@ class IncidentService:
                     ),
                 )
 
+                available_memory_ids = {
+                    item["id"]
+                    for item in memory_context
+                }
+
                 for draft in investigation.recommendations:
 
                     recommendation_id = generate_id()
@@ -461,10 +494,7 @@ class IncidentService:
                     valid_memory_ids = [
                         memory_id
                         for memory_id in draft.source_memory_ids
-                        if memory_id in {
-                            item["id"]
-                            for item in memory_context
-                        }
+                        if memory_id in available_memory_ids
                     ]
 
                     connection.execute(
@@ -628,6 +658,7 @@ class IncidentService:
                     )
 
                 # Only engineer-confirmed success confirms root cause.
+
                 if outcome == FeedbackOutcome.CONFIRMED_SUCCESS:
 
                     connection.execute(
@@ -711,7 +742,6 @@ class IncidentService:
                 )
 
         except sqlite3.Error:
-            # Feedback is already saved. Report retention honestly.
             retained = False
 
         if retained:
