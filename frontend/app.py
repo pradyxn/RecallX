@@ -42,8 +42,7 @@ st.markdown(
     """<style>
     [data-testid="stMainBlockContainer"]{max-width:100%!important;padding:0!important}
     [data-testid="stHeader"]{display:none}
-    [data-testid="stMain"]{overflow:hidden}
-    iframe{display:block;border:0!important;height:100vh!important;height:100dvh!important}
+    [data-testid="stMain"]{overflow:visible!important}
     </style>""",
     unsafe_allow_html=True,
 )
