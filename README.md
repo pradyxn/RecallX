@@ -41,7 +41,7 @@ TechNova (`technova`) and CloudWorks (`cloudworks`) have separate Hindsight bank
 
 Python, Streamlit, FastAPI, Pydantic, Uvicorn, Groq API, Hindsight, SQLite, `sqlite3`, regex-based Privacy Guard, pytest, HTTPX, Git, and GitHub.
 
-The current official Python client package is `hindsight-client` (`from hindsight_client import Hindsight`). Maitreyi must verify the exact SDK version, methods, and payload/metadata support against the [official Hindsight Python SDK documentation](https://docs.hindsight.ai/cloud/python-sdk/) before implementing backend integration. Do not substitute fabricated or in-memory results while claiming they are Hindsight data.
+The backend-v2 pull request contains a Hindsight client integration using `hindsight-client` (`from hindsight_client import Hindsight`). Before release, verify the pinned SDK version, methods, payload/metadata support, and live retain/recall behavior against the [official Hindsight Python SDK documentation](https://docs.hindsight.ai/cloud/python-sdk/). Do not substitute fabricated or in-memory results while claiming they are Hindsight data.
 
 ## Installation
 
@@ -94,7 +94,7 @@ export FRONTEND_BACKEND_URL=http://127.0.0.1:8000
 
 On PowerShell, use `$env:RECALLX_API_MODE = "real"` and `$env:FRONTEND_BACKEND_URL = "http://127.0.0.1:8000"`. Do not source or load the root `.env` into the Streamlit process.
 
-After Maitreyi's FastAPI backend is implemented and configured, start it from the project root:
+The FastAPI implementation is currently proposed separately in [PR #2](https://github.com/pradyxn/RecallX/pull/2), on `feat/maitreyi-backend-v2`. It is not automatically included in this frontend branch. Review and integrate the backend PR before treating real mode as ready. Once the backend is checked out and configured, start it from the project root:
 
 ```bash
 uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
@@ -106,7 +106,7 @@ In another terminal:
 streamlit run frontend/app.py
 ```
 
-The exact `backend/app/main.py` entry point is backend-owned and must be supplied by Maitreyi. The frontend does not provide a substitute backend in real mode.
+The frontend's `HTTPAPIClient` calls the documented FastAPI routes directly over HTTP. Route names mostly align with the backend-v2 branch, but integration is not yet verified: the company incident-history response and memory-search response have contract discrepancies. See [API contract](contracts/api_contract.md) and [PR #2](https://github.com/pradyxn/RecallX/pull/2). The frontend does not provide a substitute backend in real mode.
 
 ## Environment variables
 
@@ -160,7 +160,7 @@ Or run the project check wrapper:
 python scripts/run_checks.py
 ```
 
-`run_checks.py` compiles the owned Python modules, runs frontend/security tests, and performs `git diff --check`. Backend endpoint and integration tests remain Maitreyi's responsibility until her branch is merged.
+`run_checks.py` compiles the frontend, Privacy Guard, and scripts; runs frontend/security tests; and performs Git whitespace checks. The backend PR reports 41 backend tests, but those tests and live API integration must be run independently on the backend branch and again on the combined integration branch.
 
 ## Memory evaluation
 
@@ -198,7 +198,7 @@ git pull --ff-only
 
 - `main` — frozen shared baseline.
 - `feat/pradyun-frontend` — Pradyun's frontend, Privacy Guard, security/frontend tests, fixtures, scripts, docs, and README.
-- `feat/maitreyi-backend` — Maitreyi's API, config, database, models, schemas, services, and backend tests.
+- `feat/maitreyi-backend-v2` — current backend implementation proposed in [PR #2](https://github.com/pradyxn/RecallX/pull/2). The older `feat/maitreyi-backend` branch has no common ancestor with `main`; do not use it as the integration source without resolving that history issue.
 - `integration/recallx` — integration branch created from updated `main` after both feature branches are reviewed and merged.
 
 Do not independently change the frozen API contract or another participant's owned implementation. Never force-push `main`.
@@ -206,7 +206,7 @@ Do not independently change the frozen API contract or another participant's own
 ## Known limitations and remaining integration work
 
 - The GitHub repository and both the shared baseline and Pradyun feature branch are now published. The current default branch is still `feat/pradyun-frontend`; the shared baseline is available explicitly as `main`.
-- Maitreyi's FastAPI routes, database/models/services, Groq integration, Hindsight retrieval/retention, and backend tests are not present in this branch. Backend directories other than the Privacy Guard contain scaffolding only. Real API integration and end-to-end company-isolation verification therefore remain pending.
+- The frontend and backend are proposed in separate open pull requests. PR #2 (`feat/maitreyi-backend-v2`) contains FastAPI routes, database/models/services, Groq integration, Hindsight retrieval/retention, and backend tests. These files are not part of PR #1's frontend branch until the backend PR is reviewed and integrated. Real API integration, contract conformance, and end-to-end company-isolation verification remain pending.
 - The frontend has been locally smoke-tested in Streamlit in mock mode, including the Overview and the three workspace routes. This does not verify live FastAPI/Groq/Hindsight behavior.
 - GitHub Actions CI is configured in `.github/workflows/quality.yml` for pushes and pull requests. The first run after adding the workflow must complete successfully before treating CI as verified. Run `python scripts/run_checks.py` locally as well.
 - Hindsight SDK version and method compatibility must be verified by Maitreyi against the official SDK before backend integration.
