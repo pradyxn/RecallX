@@ -1,28 +1,28 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@300;400;500;600;700&display=swap');
-:root{--bg:#030504;--card:#0a100d;--line:rgba(190,255,225,.11);--ink:#f3f8f5;--muted:#9fb1a8;--mint:#5ee6a8}
-.stApp{background:radial-gradient(70% 38% at 50% 0,rgba(38,190,125,.16),transparent),var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif}
+:root{--bg:#070816;--card:#10132a;--line:rgba(194,184,255,.16);--ink:#f4f3ff;--muted:#aaa9ca;--mint:#a78bfa}
+.stApp{background:radial-gradient(70% 38% at 50% 0,rgba(132,112,255,.18),transparent),radial-gradient(44% 38% at 100% 78%,rgba(103,232,249,.075),transparent),var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif}
 [data-testid="stHeader"]{background:transparent}
 [data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="stExpandSidebarButton"]{display:none}
 [data-testid="stMainBlockContainer"]{max-width:1140px;padding:3.5rem 1.5rem 5rem}
 h1,h2,h3{font-family:Manrope,system-ui,sans-serif!important;color:var(--ink)!important;font-weight:500!important;letter-spacing:-.025em!important}
 p,label{color:var(--muted)}
-.st-key-rxnav{border:1px solid var(--line);border-radius:999px;background:#0a100d;padding:6px 18px;box-shadow:inset 0 1px rgba(255,255,255,.08)}
+.st-key-rxnav{border:1px solid var(--line);border-radius:999px;background:rgba(16,19,42,.78);backdrop-filter:blur(22px) saturate(150%);padding:6px 18px;box-shadow:0 12px 42px rgba(5,6,24,.32),inset 0 1px rgba(255,255,255,.09)}
 .rx-brand{font-weight:700;color:var(--ink);line-height:44px}
 .rx-nav-active{text-align:center;line-height:42px;border-radius:999px;border:1px solid rgba(94,230,168,.45);color:var(--ink);font-size:.86rem}
 [data-testid="stPageLink"] a{justify-content:center;min-height:44px;border-radius:999px}
-[data-testid="stPageLink"] a:hover{background:rgba(94,230,168,.09)}
+[data-testid="stPageLink"] a:hover{background:rgba(167,139,250,.13);border-color:rgba(167,139,250,.3)}
 .rx-page-hero{padding:56px 0 28px;text-align:center}
 .rx-page-hero h1{font-size:clamp(2rem,4vw,3rem)!important;font-weight:400!important}
 .rx-page-hero p{max-width:62ch;margin:auto;line-height:1.7}
 .rx-mode{font:500 12px 'DM Mono',monospace;color:var(--muted);margin-top:14px}
-[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stForm"],.rx-feature-card{background:linear-gradient(160deg,#0e1612,#070b09);border-color:var(--line)!important;border-radius:20px;box-shadow:inset 0 1px rgba(255,255,255,.07)}
+[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stForm"],.rx-feature-card{background:linear-gradient(160deg,#151838,#0e1026);border-color:var(--line)!important;border-radius:20px;box-shadow:inset 0 1px rgba(255,255,255,.07)}
 [data-testid="stMetric"],.rx-feature-card{border:1px solid var(--line);padding:20px}
-[data-baseweb="input"],[data-baseweb="textarea"],[data-baseweb="select"]>div,[data-testid="stFileUploaderDropzone"]{background:#060a08!important;border-color:var(--line)!important;border-radius:12px!important}
+[data-baseweb="input"],[data-baseweb="textarea"],[data-baseweb="select"]>div,[data-testid="stFileUploaderDropzone"]{background:#090b20!important;border-color:var(--line)!important;border-radius:12px!important}
 textarea,code,pre{font-family:'DM Mono',monospace!important}
-.stButton button,.stFormSubmitButton button{min-height:44px;border-radius:999px;border:1px solid var(--line);background:#0e1612;color:var(--ink);text-shadow:none}
-.stButton button:hover,.stFormSubmitButton button:hover{border-color:var(--mint);color:var(--ink)}
+.stButton button,.stFormSubmitButton button{min-height:44px;border-radius:999px;border:1px solid var(--line);background:#151838;color:var(--ink);text-shadow:none}
+.stButton button:hover,.stFormSubmitButton button:hover{border-color:var(--mint);color:var(--ink);box-shadow:0 8px 28px rgba(132,112,255,.18)}
 .stButton button[kind*="primary"],.stFormSubmitButton button[kind*="primary"]{background:var(--mint);border-color:var(--mint)}
-.stButton button[kind*="primary"] *,.stFormSubmitButton button[kind*="primary"] *{color:#02140b!important;font-weight:700}
+.stButton button[kind*="primary"] *,.stFormSubmitButton button[kind*="primary"] *{color:#100d28!important;font-weight:700}
 button:focus-visible,a:focus-visible{outline:2px solid var(--mint)!important;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .st-key-rxnav [data-testid="stMarkdownContainer"],.st-key-rxnav p{margin:0}
