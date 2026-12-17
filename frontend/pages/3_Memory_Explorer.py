@@ -27,8 +27,16 @@ with left:
     st.subheader("Incident history")
     try:
         history = api.list_incidents(company_id, limit=50).get("items", [])
-        needle = st.text_input("Filter incidents", placeholder="title, service or root cause").lower()
-        history = [i for i in history if needle in " ".join(str(i.get(k) or "") for k in ("title", "service_name", "confirmed_root_cause")).lower()]
+        needle = st.text_input("Filter incidents", placeholder="title, service or environment").strip().lower()
+        # The company-history endpoint intentionally returns summary fields only.
+        # Detailed severity and verification fields are loaded via get_incident below.
+        history = [
+            item for item in history
+            if needle in " ".join(
+                str(item.get(key) or "")
+                for key in ("title", "service_name", "environment", "status")
+            ).lower()
+        ]
         if not history:
             st.info("No incidents to show for this workspace.")
         else:
@@ -37,14 +45,13 @@ with left:
                     title_col, status_col = st.columns([3, 1])
                     with title_col:
                         st.markdown(f"**{item.get('title', 'Incident')}**")
-                        st.caption(f"{item.get('service_name', 'Unknown service')} · {item.get('created_at', '')}")
+                        st.caption(
+                            f"{item.get('service_name', 'Unknown service')} · "
+                            f"{item.get('environment', 'Environment unknown')} · "
+                            f"{item.get('created_at', '')}"
+                        )
                     with status_col:
-                        st.caption((item.get("status") or "unknown").upper())
-                    st.write(f"Severity: **{severity_label(item.get('severity'))}** · Category: **{item.get('category') or '—'}**")
-                    if item.get("confirmed_root_cause"):
-                        st.write("Confirmed root cause: " + item["confirmed_root_cause"])
-                    if item.get("resolution"):
-                        st.caption("Resolution: " + item["resolution"])
+                        st.caption((item.get("status") or "unknown").replace("_", " ").upper())
     except APIError as exc:
         st.error(f"Could not load incident history ({exc.code}): {exc}")
 
@@ -84,11 +91,13 @@ found = st.session_state.get("memory_search_result") if st.session_state.get("me
 q = lambda v: json.dumps(str(v)[:42])
 nodes, edges = {}, []
 for item in incidents:
-    nodes[item["id"]] = (item.get("title", "Incident"), "#5ee6a8")
-    for field, color in (("confirmed_root_cause", "#67e8f9"), ("resolution", "#a3e635")):
-        if item.get(field):
-            nodes[f"{field}:{item['id']}"] = (item[field], color)
-            edges.append((item["id"], f"{field}:{item['id']}", field.replace("_", " ")))
+    incident_id = item.get("id")
+    if not incident_id:
+        continue
+    nodes[incident_id] = (item.get("title", "Incident"), "#5ee6a8")
+    status_id = f"status:{incident_id}"
+    nodes[status_id] = ((item.get("status") or "unknown").replace("_", " ").upper(), "#67e8f9")
+    edges.append((incident_id, status_id, "record status"))
 for memory in (found or {}).get("items", []):
     source = memory.get("source_incident_id") or "unknown source"
     nodes.setdefault(source, (f"Incident {source[:8]}", "#5ee6a8"))
@@ -113,12 +122,34 @@ try:
         detail = api.get_incident(labels[selected_label])
         detail_incident = detail.get("incident", {})
         if detail_incident:
-            st.write(f"**{detail_incident.get('title', '')}** · {detail_incident.get('service_name', '')}")
+            st.write(f"**{detail_incident.get('title', '')}**")
+            st.caption(
+                f"{detail_incident.get('company_id', '').upper()} · "
+                f"{detail_incident.get('service_name', '')} · "
+                f"{detail_incident.get('environment', '')} · "
+                f"{detail_incident.get('created_at', '')}"
+            )
+            status_col, severity_col, category_col = st.columns(3)
+            status_col.metric("Status", (detail_incident.get("status") or "unknown").replace("_", " ").upper())
+            severity_col.metric("Severity", severity_label(detail_incident.get("severity")))
+            category_col.metric("Category", detail_incident.get("category") or "—")
+            root_status = detail_incident.get("root_cause_status") or "unconfirmed"
+            st.info("Root cause: " + root_status.replace("_", " ").upper())
+            if detail_incident.get("confirmed_root_cause"):
+                st.write("**Confirmed root cause**")
+                st.write(detail_incident["confirmed_root_cause"])
+            if detail_incident.get("resolution"):
+                st.write("**Recorded resolution**")
+                st.write(detail_incident["resolution"])
             analysis = detail.get("analysis") or {}
             if analysis:
-                st.write("Possible causes")
+                st.markdown("**Possible causes**")
                 for cause in analysis.get("possible_causes", []):
                     st.write(f"- {cause.get('description', '')}")
+                if analysis.get("investigation_steps"):
+                    st.markdown("**Investigation steps**")
+                    for step in analysis["investigation_steps"]:
+                        st.write(f"- {step}")
             feedback = detail.get("feedback", [])
             recommendations = detail.get("recommendations", [])
             if recommendations:
