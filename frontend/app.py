@@ -46,3 +46,4 @@ with st.sidebar:
     icon="🧠"
 )
 render_landing_page(height=920)
+
