@@ -1,7 +1,9 @@
 """Immersive RecallX marketing-style overview, embedded as a self-contained page."""
 from __future__ import annotations
 
-import streamlit.components.v1 as components
+import re
+
+import streamlit as st
 
 
 LANDING_HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
@@ -35,14 +37,14 @@ section{padding:68px 0 0}h2{font-family:'Oxanium','Arial Narrow',sans-serif;font
 @media(max-width:720px){.links,.side{display:none}.app{grid-template-columns:1fr}.main{grid-template-columns:repeat(2,minmax(0,1fr));padding:15px;gap:11px}.tile{padding:14px;min-height:102px;font-size:13px}.wide{grid-column:span 2}.floor{grid-template-columns:repeat(2,minmax(0,1fr))}.card,.card.big{grid-column:span 6}.card{min-height:180px;padding:25px}.hero{padding-top:54px}.stage{padding-top:210px}.arc{top:125px;width:1360px;height:1360px}.pin{padding-top:58px}.run{padding-top:48px}.end{padding:72px 0 60px;min-height:270px}.end h2{font-size:clamp(48px,13vw,76px)}.pin .step{min-height:96px;padding:15px 10px!important;font-size:12px!important}.pin .step:last-child{grid-column:1/-1;width:calc(50% - 6px);justify-self:center}.workflow-actions{gap:9px}.workflow-actions .btn{min-height:50px;font-size:12px;padding:0 16px}.step-detail{padding:15px 17px}.step-detail p{font-size:13px}nav .btn{min-height:46px;padding:0 18px;font-size:13px}}
 @media(prefers-reduced-motion: reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.arc{animation:none!important}}
 .end{position:relative;isolation:isolate;overflow:hidden}.end h2{position:relative}
-.disc{position:absolute;z-index:-1;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#ffffff55,transparent 22%),conic-gradient(from 210deg,#a78bfa,#0a2a1c33,#67e8f988,#0a2a1c22,#a78bfa55,#a78bfa);border:1px solid #d6ceff55;box-shadow:inset 0 0 50px #000a,0 0 60px #8876ff33;animation:float 9s ease-in-out infinite alternate}
+.disc{position:absolute;z-index:-1;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#ffffff55,transparent 22%),conic-gradient(from 210deg,#a78bfa,#211f4a33,#67e8f988,#211f4a22,#a78bfa55,#a78bfa);border:1px solid #d6ceff55;box-shadow:inset 0 0 50px #000a,0 0 60px #8876ff33;animation:float 9s ease-in-out infinite alternate}
 .disc:nth-of-type(1){left:8%;top:16px;width:150px;height:150px;opacity:.55}.disc:nth-of-type(2){right:8%;top:38px;width:125px;height:125px;opacity:.45;animation-delay:-4s}
 @keyframes float{to{transform:translateY(-34px) rotate(40deg)}}@keyframes halo-orbit{to{transform:translateX(-50%) rotate(360deg)}}@keyframes halo-breathe{0%,100%{filter:brightness(.88);box-shadow:0 -14px 66px #8876ff88,0 -50px 180px #4639bd55,inset 0 30px 80px #6557d944}50%{filter:brightness(1.22);box-shadow:0 -22px 90px #8876ffaa,0 -60px 210px #4639bd77,inset 0 30px 100px #6557d966}}
 .run{overflow:hidden;white-space:nowrap;padding-top:52px;font:500 clamp(34px,6vw,82px)/1.15 'Oxanium',sans-serif;color:#b7a7ff}.run div{display:inline-block;animation:run 30s linear infinite}@keyframes run{to{transform:translateX(-50%)}}
 #dust{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.82}
 @media(prefers-reduced-motion: reduce){.disc,.run div{animation:none}#dust{display:none}.arc{animation:none!important}}
 .pin{height:auto;padding:68px 0 14px}.hold{position:relative;top:auto;height:auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0}.hold h2{margin:0;font-size:clamp(34px,4.6vw,54px)}
-#ring{display:block;width:min(360px,78vw);height:260px;margin:0 auto;transform:rotate(-8deg)}.pin .floor{padding:8px 0 4px;gap:14px}.pin .step{appearance:none;border:1px solid #26372e;background:linear-gradient(150deg,rgba(12,25,18,.96),rgba(5,10,7,.94));color:#c0bfe0;border-radius:16px;padding:20px 14px;min-height:124px;cursor:pointer;opacity:.86;transition:opacity .25s,border-color .25s,background .25s,color .25s,transform .25s,box-shadow .25s;font:600 14px/1.45 'IBM Plex Mono',monospace;letter-spacing:-.02em}.pin .step:before{content:attr(data-number);display:grid;place-items:center;width:34px;height:34px;margin:0 auto 11px;border-radius:50%;background:#1b2044;color:#c4baff;font:500 11px 'IBM Plex Mono',monospace}.pin .step:hover{opacity:1;transform:translateY(-4px);border-color:#a78bfa;box-shadow:0 14px 32px #1a9c6227}.pin .step.on,.pin .step[aria-pressed=true]{opacity:1;color:#f7f4ff;border-color:#a78bfa;background:linear-gradient(145deg,#28234f,#0f1027);box-shadow:0 0 30px #8876ff36,inset 0 1px #caffdf20}.step-detail{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:1030px;width:100%;margin:0 auto;padding:19px 23px;border:1px solid #3c376e;border-radius:16px;background:linear-gradient(110deg,#141638,#10122a);text-align:left;box-shadow:0 12px 34px #0005}.step-detail strong{display:block;color:#f3eeff;font:600 16px 'Oxanium',sans-serif;letter-spacing:.02em}.step-detail p{margin:5px 0 0;color:#c8c6e8;font-size:14px;line-height:1.6}.workflow-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.workflow-actions .btn{min-height:54px;padding:0 24px;font-size:14px}
+#ring{display:block;width:min(360px,78vw);height:260px;margin:0 auto;transform:rotate(-8deg)}.pin .floor{padding:8px 0 4px;gap:14px}.pin .step{appearance:none;border:1px solid #34365f;background:linear-gradient(150deg,rgba(12,25,18,.96),rgba(5,10,7,.94));color:#c0bfe0;border-radius:16px;padding:20px 14px;min-height:124px;cursor:pointer;opacity:.86;transition:opacity .25s,border-color .25s,background .25s,color .25s,transform .25s,box-shadow .25s;font:600 14px/1.45 'IBM Plex Mono',monospace;letter-spacing:-.02em}.pin .step:before{content:attr(data-number);display:grid;place-items:center;width:34px;height:34px;margin:0 auto 11px;border-radius:50%;background:#1b2044;color:#c4baff;font:500 11px 'IBM Plex Mono',monospace}.pin .step:hover{opacity:1;transform:translateY(-4px);border-color:#a78bfa;box-shadow:0 14px 32px #7665ff27}.pin .step.on,.pin .step[aria-pressed=true]{opacity:1;color:#f7f4ff;border-color:#a78bfa;background:linear-gradient(145deg,#28234f,#0f1027);box-shadow:0 0 30px #8876ff36,inset 0 1px #d6ceff20}.step-detail{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:1030px;width:100%;margin:0 auto;padding:19px 23px;border:1px solid #3c376e;border-radius:16px;background:linear-gradient(110deg,#141638,#10122a);text-align:left;box-shadow:0 12px 34px #0005}.step-detail strong{display:block;color:#f3eeff;font:600 16px 'Oxanium',sans-serif;letter-spacing:.02em}.step-detail p{margin:5px 0 0;color:#c8c6e8;font-size:14px;line-height:1.6}.workflow-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.workflow-actions .btn{min-height:54px;padding:0 24px;font-size:14px}
 canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px}canvas.disc:nth-of-type(2){height:170px}
 @media(max-width:720px){.pin .step{font-size:9px;padding:8px 4px}.pin .step:before{display:none}.pin .floor{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pin .step:last-child{grid-column:span 2}.step-detail{padding:11px 13px}.workflow-actions{gap:7px}.workflow-actions .btn{font-size:10px;padding:0 11px}.disc{opacity:.5}}
 @media(prefers-reduced-motion: reduce){.pin{height:auto}.hold{position:static;height:auto}.pin .step{opacity:1}.disc,.run div{animation:none!important}.arc{animation:none!important}}
@@ -65,8 +67,10 @@ canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px
 <div class="end reveal"><canvas class="gl disc" aria-hidden="true"></canvas><canvas class="gl disc" aria-hidden="true"></canvas><h2>Remember. <span style="color:#b7a7ff">Resolve.</span></h2><div class="cta"><a class="btn p" href="/?rx_page=submit" target="_top">Submit incident ↗</a><a class="btn" href="/?rx_page=investigation" target="_top">AI investigation ↗</a><a class="btn" href="/?rx_page=memory" target="_top">Memory explorer ↗</a></div></div></div>
 <script>
 (() => {
+  const root = document.getElementById('recallx-landing-root');
+  if (!root) return;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const stage = document.getElementById('stage');
+  const stage = root.querySelector('#stage');
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
@@ -75,7 +79,7 @@ canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px
       }
     });
   }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach(element => observer.observe(element));
+  root.querySelectorAll('.reveal').forEach(element => observer.observe(element));
 
   if (!reduceMotion && stage) {
     stage.addEventListener('pointermove', event => {
@@ -85,7 +89,7 @@ canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px
       stage.style.transform = 'perspective(1400px) rotateX(' + (-py * 4).toFixed(2) + 'deg) rotateY(' + (px * 5).toFixed(2) + 'deg)';
     });
     stage.addEventListener('pointerleave', () => { stage.style.transform = ''; });
-    document.querySelectorAll('.card').forEach(card => {
+    root.querySelectorAll('.card').forEach(card => {
       card.addEventListener('pointermove', event => {
         const rect = card.getBoundingClientRect();
         card.style.setProperty('--x', (event.clientX - rect.left) + 'px');
@@ -98,7 +102,7 @@ canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px
     });
   }
 
-  const starCanvas = document.getElementById('dust');
+  const starCanvas = root.querySelector('#dust');
   const starContext = starCanvas.getContext('2d', { alpha: true });
   const stars = [];
   let viewportWidth = 1;
@@ -133,7 +137,7 @@ canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px
     }
   }
 
-  const modelCanvases = Array.from(document.querySelectorAll('canvas.gl'));
+  const modelCanvases = Array.from(root.querySelectorAll('canvas.gl'));
   const modelConfigs = modelCanvases.map((canvas, index) => {
     const configs = [
       { x: 0.46, y: -0.23, z: 0.08, speedX: 0.24, speedY: -0.17, speedZ: 0.11, major: 36, minor: 14 },
@@ -291,9 +295,9 @@ canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px
 
   // Section links scroll within the landing page. Product links use ordinary
   // target=_top anchors so the browser performs a real top-level navigation.
-  document.querySelectorAll('nav a[href^="#"]').forEach(link => {
+  root.querySelectorAll('nav a[href^="#"]').forEach(link => {
     link.addEventListener('click', event => {
-      const target = document.querySelector(link.getAttribute('href'));
+      const target = root.querySelector(link.getAttribute('href'));
       if (!target) return;
       event.preventDefault();
       target.scrollIntoView({
@@ -310,24 +314,109 @@ canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px
     ['04 — Memory retained', 'Verified outcomes are retained as reusable engineering knowledge. Failed or rejected recommendations remain distinguishable.'],
     ['05 — Future recall', 'When a similar incident appears, RecallX can surface relevant verified history to help the next investigation start with context.']
   ];
-  document.querySelectorAll('.step[data-stage]').forEach(button => {
+  root.querySelectorAll('.step[data-stage]').forEach(button => {
     button.addEventListener('click', () => {
       const index = Number(button.dataset.stage);
       const entry = stageCopy[index];
       if (!entry) return;
-      document.querySelectorAll('.step[data-stage]').forEach((other, otherIndex) => {
+      root.querySelectorAll('.step[data-stage]').forEach((other, otherIndex) => {
         const active = otherIndex === index;
         other.classList.toggle('on', active);
         other.setAttribute('aria-pressed', String(active));
       });
-      document.getElementById('stage-title').textContent = entry[0];
-      document.getElementById('stage-copy').textContent = entry[1];
+      root.querySelector('#stage-title').textContent = entry[0];
+      root.querySelector('#stage-copy').textContent = entry[1];
     });
   });
 })();
 </script></body></html>'''
 
+def _matching_brace(source: str, opening: int) -> int:
+    """Return the closing brace for a CSS block."""
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return index
+    raise ValueError("Unbalanced CSS block in RecallX landing styles.")
 
-def render_landing_page(height: int = 920) -> None:
-    """Render the full scrollable landing page in an isolated HTML component."""
-    components.html(LANDING_HTML, height=height, scrolling=True)
+
+def _scope_css(source: str) -> str:
+    """Scope page styles so the landing page does not restyle Streamlit controls."""
+    root = "#recallx-landing-root"
+    # The original standalone document-level rules become rules on our wrapper.
+    source = source.replace(
+        "html{scroll-behavior:auto;overflow-x:hidden;scroll-padding-top:88px}",
+        f"{root}{{scroll-behavior:auto;overflow-x:hidden;scroll-padding-top:88px}}",
+    )
+    source = source.replace(
+        "body{background:#070816;color:#f4f3ff;font:16px/1.68 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;overflow-x:hidden}",
+        f"{root}{{position:relative;isolation:isolate;min-height:100vh;background:#070816;color:#f4f3ff;font:16px/1.68 'Inter',-apple-system,BlinkMacSystemFont,sans-serif;overflow-x:hidden}}",
+    )
+    source = source.replace(
+        "body>*:not(#dust){position:relative;z-index:1}",
+        f"{root}>*:not(#dust){{position:relative;z-index:1}}",
+    )
+
+    # Keep @import outside the rule parser, then scope ordinary selectors.
+    imports = []
+    while source.lstrip().startswith("@import"):
+        stripped = source.lstrip()
+        end = stripped.find(";")
+        if end < 0:
+            break
+        imports.append(stripped[: end + 1])
+        source = stripped[end + 1 :]
+
+    def transform(block: str) -> str:
+        output = []
+        cursor = 0
+        while cursor < len(block):
+            opening = block.find("{", cursor)
+            if opening < 0:
+                output.append(block[cursor:])
+                break
+            header = block[cursor:opening].strip()
+            closing = _matching_brace(block, opening)
+            body = block[opening + 1 : closing]
+            if header.startswith("@keyframes") or header.startswith("@-webkit-keyframes"):
+                output.append(f"{header}{{{body}}}")
+            elif header.startswith("@"):
+                output.append(f"{header}{{{transform(body)}}}")
+            else:
+                selectors = []
+                for selector in header.split(","):
+                    selector = selector.strip()
+                    if not selector:
+                        continue
+                    selectors.append(
+                        selector if selector.startswith(root) else f"{root} {selector}"
+                    )
+                output.append(f"{','.join(selectors)}{{{body}}}")
+            cursor = closing + 1
+        return "".join(output)
+
+    return "".join(imports) + transform(source)
+
+
+def _landing_fragment() -> str:
+    """Extract the trusted landing styles and body into a safe Streamlit fragment."""
+    style_match = re.search(r"<style>(.*?)</style>", LANDING_HTML, flags=re.DOTALL)
+    body_match = re.search(r"<body[^>]*>(.*?)</body>", LANDING_HTML, flags=re.DOTALL)
+    if not style_match or not body_match:
+        raise RuntimeError("RecallX landing HTML is missing its style or body block.")
+    css = _scope_css(style_match.group(1))
+    return (
+        f"<style>{css}</style>"
+        '<div id="recallx-landing-root">'
+        f"{body_match.group(1)}"
+        "</div>"
+    )
+
+
+def render_landing_page() -> None:
+    """Render the landing page in the main document, without an iframe sandbox."""
+    st.html(_landing_fragment(), unsafe_allow_javascript=True)
