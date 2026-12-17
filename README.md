@@ -85,24 +85,26 @@ Mock mode simulates submission, analysis, company-scoped memory recall, feedback
 
 ### Real API mode
 
-Start the backend in its own terminal so it can load backend secrets from `.env`. In a separate frontend terminal, set only the public backend URL and mode:
+Start the backend in its own terminal so it can load backend secrets from the root `.env`. The backend and frontend use different mode values: the backend accepts `mock` or `live`; the Streamlit frontend accepts `mock` or `real`.
 
-```bash
-export RECALLX_API_MODE=real
-export FRONTEND_BACKEND_URL=http://127.0.0.1:8000
+On Windows PowerShell, run the two processes in separate terminals:
+
+```powershell
+# Terminal 1 — FastAPI backend
+$env:RECALLX_API_MODE = "live"
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 2 — Streamlit frontend
+$env:RECALLX_API_MODE = "real"
+$env:FRONTEND_BACKEND_URL = "http://127.0.0.1:8000"
+python -m streamlit run frontend/app.py
 ```
 
-On PowerShell, use `$env:RECALLX_API_MODE = "real"` and `$env:FRONTEND_BACKEND_URL = "http://127.0.0.1:8000"`. Do not source or load the root `.env` into the Streamlit process.
+On macOS/Linux, set the same process-specific values with `export`. Do not source or load the root `.env` into the Streamlit process. Keep Groq/Hindsight credentials and bank IDs in the backend process only.
 
-The FastAPI backend and the first combined application integration are already merged into `main` through [PR #2](https://github.com/pradyxn/RecallX/pull/2) and [PR #3](https://github.com/pradyxn/RecallX/pull/3). The latest frontend reconciliation is being staged separately; mock-mode success is not proof of live Groq or Hindsight operation.
+The FastAPI backend and reconciled frontend are merged into `main` through [PR #2](https://github.com/pradyxn/RecallX/pull/2), [PR #3](https://github.com/pradyxn/RecallX/pull/3), and [PR #4](https://github.com/pradyxn/RecallX/pull/4). Passing mock-mode tests is not proof of live Groq or Hindsight operation.
 
-Start the backend from the repository root:
-
-```bash
-uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-In another terminal, run Streamlit with `RECALLX_API_MODE=real` and `FRONTEND_BACKEND_URL=http://127.0.0.1:8000`. Keep provider credentials and Hindsight bank IDs in the backend process only.
+On backend startup, RecallX creates the SQLite schema and registers the two approved companies. This initialization is idempotent and does not delete existing incidents, recommendations, or feedback. A fresh clone does not require a separate database setup command.
 
 ## Environment variables
 
