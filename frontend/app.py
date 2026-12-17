@@ -42,7 +42,7 @@ st.markdown(
     """<style>
     [data-testid="stMainBlockContainer"]{max-width:100%!important;padding:0!important}
     [data-testid="stHeader"]{display:none}
-    [data-testid="stMain"]{overflow:visible!important}
+    [data-testid="stMain"]{overflow-y:auto!important;overflow-x:hidden!important;min-height:0;overscroll-behavior-y:contain}
     </style>""",
     unsafe_allow_html=True,
 )
