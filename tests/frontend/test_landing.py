@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from frontend.components.landing import _landing_fragment
+
 ROOT = Path(__file__).resolve().parents[2]
 LANDING_SOURCE = (ROOT / "frontend" / "components" / "landing.py").read_text(encoding="utf-8")
 APP_SOURCE = (ROOT / "frontend" / "app.py").read_text(encoding="utf-8")
@@ -114,3 +116,15 @@ def test_landing_renders_in_main_document_without_iframe_sandbox():
 def test_streamlit_version_supports_main_document_javascript():
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
     assert "streamlit>=1.52,<2.0" in requirements
+
+
+def test_landing_fragment_scopes_css_and_preserves_interactive_script():
+    fragment = _landing_fragment()
+    assert fragment.startswith("<style>")
+    assert '<div id="recallx-landing-root">' in fragment
+    assert "<script>" in fragment
+    assert "#recallx-landing-root nav{" in fragment
+    assert "#recallx-landing-root .hero{" in fragment
+    assert "body{background:" not in fragment
+    assert "<html" not in fragment
+    assert "<head" not in fragment
