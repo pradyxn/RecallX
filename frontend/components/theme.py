@@ -1,12 +1,13 @@
 """Shared RecallX visual system and navigation helpers."""
 from pathlib import Path
+import os
 import streamlit as st
 
 _CSS_PATH = Path(__file__).resolve().parents[2] / "frontend" / "assets" / "recallx.css"
 
 
 def apply_theme(active_page: str = "Overview") -> None:
-    """Apply the shared indigo-glass theme and render persistent navigation."""
+    """Apply the shared emerald-glass theme and render persistent navigation."""
     css = _CSS_PATH.read_text(encoding="utf-8")
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
@@ -16,12 +17,14 @@ def apply_theme(active_page: str = "Overview") -> None:
         ("AI investigation", "pages/2_AI_Investigation.py"),
         ("Memory explorer", "pages/3_Memory_Explorer.py"),
     ]
+    mode = os.getenv("RECALLX_API_MODE", "mock").strip().lower()
+    badge = "DEMO / MOCK DATA" if mode == "mock" else "REAL API MODE"
     st.markdown(
         '<div class="rx-topline"><span class="rx-brand-mark">◈</span>'
         '<span class="rx-brand">RECALL<span>X</span></span>'
         '<span class="rx-topline-tag">AI INCIDENT RESPONSE &amp; LEARNING</span>'
         '<span class="rx-topline-spacer"></span>'
-        '<span class="rx-live-indicator"><i></i> SYSTEM READY</span></div>',
+        f'<span class="rx-live-indicator">{badge}</span></div>',
         unsafe_allow_html=True,
     )
     nav_cols = st.columns([1, 1.2, 1.25, 1.2, 1.25])
