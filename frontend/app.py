@@ -18,8 +18,8 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# The landing page is hosted in an iframe. Its primary calls-to-action use
-# top-level query links handled here and switched through Streamlit's registry.
+# The landing page renders in the main document. Its native anchors use
+# query routes handled here and switched through Streamlit's page registry.
 PAGE_ROUTES = {
     "overview": "pages/0_Overview.py",
     "submit": "pages/1_Submit_Incident.py",
