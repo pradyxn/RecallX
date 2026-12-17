@@ -69,3 +69,33 @@ def test_http_client_returns_success_json(monkeypatch):
 
     monkeypatch.setattr(httpx, "Client", FakeClient)
     assert HTTPAPIClient().get_companies() == {"items": []}
+
+
+
+def test_http_client_normalizes_flat_incident_response_to_mock_envelope(monkeypatch):
+    client = HTTPAPIClient()
+    backend_record = {
+        "id": "incident-123",
+        "company_id": "technova",
+        "title": "Database timeout",
+        "service_name": "orders",
+        "environment": "production-simulated",
+        "source_type": "manual",
+        "created_at": "2026-12-17T00:00:00Z",
+        "status": "submitted",
+        "sanitized_preview": "database timeout",
+        "redaction": {"total_redactions": 0, "by_type": {}},
+    }
+    monkeypatch.setattr(client, "_request", lambda *args, **kwargs: backend_record)
+
+    assert client.create_incident({"title": "Database timeout"}) == {
+        "incident": backend_record
+    }
+
+
+def test_http_client_preserves_existing_incident_envelope(monkeypatch):
+    client = HTTPAPIClient()
+    envelope = {"incident": {"id": "incident-456", "company_id": "cloudworks"}}
+    monkeypatch.setattr(client, "_request", lambda *args, **kwargs: envelope)
+
+    assert client.create_incident({}) == envelope

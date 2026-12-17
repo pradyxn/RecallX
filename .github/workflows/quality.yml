@@ -7,6 +7,7 @@ on:
       - feat/pradyun-frontend
       - feat/maitreyi-backend
       - integration/recallx
+      - integration/recallx-final
   pull_request:
     branches:
       - main
@@ -15,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  frontend-and-security:
+  project-quality:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -35,5 +36,5 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Run owned checks
+      - name: Run complete project checks
         run: python scripts/run_checks.py

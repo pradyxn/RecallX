@@ -147,7 +147,16 @@ def test_memory_search_rejects_invalid_limit(client):
     assert response.status_code == 422
 
 
-def test_memory_search_rejects_arbitrary_bank_id(client):
+def test_memory_search_rejects_arbitrary_bank_id(client, monkeypatch):
+    # The route must derive the bank from the validated company ID, not from
+    # an untrusted bank_id query parameter. Stub Hindsight so this contract
+    # test never depends on local credentials or a live Hindsight service.
+    monkeypatch.setattr(
+        memories,
+        "HindsightMemory",
+        FakeHindsightMemory,
+    )
+
     response = client.get(
         "/api/v1/memories/search",
         params={
@@ -157,7 +166,6 @@ def test_memory_search_rejects_arbitrary_bank_id(client):
         },
     )
 
-    # Unknown query parameters are currently ignored by this route.
-    # The response must never expose or select the supplied bank ID.
     assert response.status_code == 200
     assert "bank_id" not in response.json()
+    assert response.json()["items"][0]["source_incident_id"] == "incident-001"

@@ -54,7 +54,22 @@ class HTTPAPIClient:
         return self._request("GET", "/api/v1/companies")
 
     def create_incident(self, payload: dict) -> dict:
-        return self._request("POST", "/api/v1/incidents", json=payload)
+        """Normalize the backend's flat response to the mock API envelope.
+
+        FastAPI's CreateIncidentResponse returns incident fields at the top
+        level, while MockAPI returns {"incident": {...}}. Pages use the
+        mock envelope, so normalize here without changing the backend.
+        """
+        data = self._request("POST", "/api/v1/incidents", json=payload)
+        if isinstance(data.get("incident"), dict):
+            return data
+        if isinstance(data.get("id"), str) and data["id"]:
+            return {"incident": data}
+        raise APIError(
+            "The backend incident response did not include an incident record.",
+            502,
+            "INVALID_UPSTREAM_RESPONSE",
+        )
 
     def investigate(self, incident_id: str, payload: dict) -> dict:
         return self._request("POST", f"/api/v1/incidents/{incident_id}/investigate", json=payload)

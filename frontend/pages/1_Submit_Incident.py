@@ -42,7 +42,7 @@ uploaded = st.file_uploader(
 with st.form("incident_submission", clear_on_submit=False):
     left, right = st.columns(2)
     with left:
-        selected_name = st.selectbox("Company", list(company_options), help="Each company uses a separate server-configured memory bank.")
+        selected_name = st.selectbox("Company", list(company_options), index=list(company_options.values()).index(st.session_state["workspace"]) if st.session_state.get("workspace") in company_options.values() else 0, help="Each company uses a separate server-configured memory bank.")
         title = st.text_input("Incident title", placeholder="Order service database timeout")
         service_name = st.text_input("Service name", placeholder="order-service")
     with right:

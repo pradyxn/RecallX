@@ -1,4 +1,4 @@
-"""Run local quality checks for Pradyun-owned files.
+"""Run the complete RecallX project quality checks.
 
 The feature branch may be checked out without a local main ref. Compare
 against the shared baseline commit when main/origin/main is absent.
@@ -48,8 +48,8 @@ def run_branch_whitespace_check() -> bool:
 
 def main() -> int:
     checks = [
-        ("Python syntax", ["-m", "compileall", "-q", "frontend", "backend/app/security", "scripts"]),
-        ("Frontend and security tests", ["-m", "pytest", "-q", "tests/frontend", "tests/security"]),
+        ("Python syntax", ["-m", "compileall", "-q", "frontend", "backend/app", "scripts"]),
+        ("Full frontend, backend and security test suite", ["-m", "pytest", "-q", "tests"]),
     ]
     results = [run(label, [sys.executable, *command]) for label, command in checks]
     results.append(run_branch_whitespace_check())
