@@ -100,3 +100,17 @@ def test_workflow_uses_cybersecurity_typography_and_larger_controls():
     assert "font:600 14px/1.45" in LANDING_SOURCE
     assert "AI investigation ↗" in LANDING_SOURCE
     assert "Memory explorer ↗" in LANDING_SOURCE
+
+
+def test_landing_renders_in_main_document_without_iframe_sandbox():
+    assert 'st.html(_landing_fragment(), unsafe_allow_javascript=True)' in LANDING_SOURCE
+    assert "components.html" not in LANDING_SOURCE
+    assert "components.v1" not in LANDING_SOURCE
+    assert 'id="recallx-landing-root"' in LANDING_SOURCE
+    assert "_scope_css(style_match.group(1))" in LANDING_SOURCE
+    assert "root.querySelectorAll('.step[data-stage]')" in LANDING_SOURCE
+
+
+def test_streamlit_version_supports_main_document_javascript():
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert "streamlit>=1.52,<2.0" in requirements
