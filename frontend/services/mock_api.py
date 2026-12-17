@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 import re
 from uuid import uuid4
 
+from frontend.services.api_client import APIError
+
 
 COMPANIES = [
     {"id": "technova", "name": "TechNova", "description": "Online order handling"},
@@ -143,7 +145,7 @@ class MockAPI:
     def investigate(self, incident_id: str, payload: dict) -> dict:
         incident = self.incidents.get(incident_id)
         if not incident:
-            raise KeyError("Incident not found.")
+            raise APIError("Incident not found.", 404, "NOT_FOUND")
         analysis = self._analysis_for(incident)
         recalled: list[dict] = []
         if payload.get("memory_enabled") is True:
@@ -202,24 +204,24 @@ class MockAPI:
     def submit_feedback(self, incident_id: str, payload: dict) -> dict:
         incident = self.incidents.get(incident_id)
         if not incident:
-            raise KeyError("Incident not found.")
+            raise APIError("Incident not found.", 404, "NOT_FOUND")
         rec_id = payload.get("recommendation_id")
         recommendation = self.recommendations.get(rec_id) if rec_id else None
         if rec_id and (not recommendation or recommendation["incident_id"] != incident_id):
-            raise ValueError("Recommendation does not belong to this incident.")
+            raise APIError("Recommendation does not belong to this incident.", 400, "INVALID_REQUEST")
         outcome = payload["outcome"]
         reason = payload.get("reason")
         confirmed_root_cause = payload.get("confirmed_root_cause")
         resolution = payload.get("resolution")
         modified_recommendation = payload.get("modified_recommendation")
         if outcome == "confirmed_success" and (not confirmed_root_cause or not resolution):
-            raise ValueError("confirmed_success requires confirmed_root_cause and resolution.")
+            raise APIError("confirmed_success requires confirmed_root_cause and resolution.", 422, "VALIDATION_ERROR")
         if outcome in {"rejected", "attempted_failed"} and not reason:
-            raise ValueError(f"{outcome} requires a reason.")
+            raise APIError(f"{outcome} requires a reason.", 422, "VALIDATION_ERROR")
         if outcome == "modified" and not modified_recommendation:
-            raise ValueError("modified requires modified_recommendation.")
+            raise APIError("modified requires modified_recommendation.", 422, "VALIDATION_ERROR")
         if outcome not in {"confirmed_success", "rejected", "attempted_failed", "modified", "not_investigated"}:
-            raise ValueError("Unsupported feedback outcome.")
+            raise APIError("Unsupported feedback outcome.", 422, "VALIDATION_ERROR")
         if recommendation:
             recommendation["status"] = outcome
         feedback = {
@@ -272,7 +274,7 @@ class MockAPI:
     def get_incident(self, incident_id: str) -> dict:
         incident = self.incidents.get(incident_id)
         if not incident:
-            raise KeyError("Incident not found.")
+            raise APIError("Incident not found.", 404, "NOT_FOUND")
         recs = [deepcopy(item) for item in self.recommendations.values() if item["incident_id"] == incident_id]
         feedback = [deepcopy(item) for item in self.feedback if item["incident_id"] == incident_id]
         visible_incident = {key: value for key, value in incident.items() if key not in {"last_analysis", "last_recalled_memories"}}
@@ -285,7 +287,7 @@ class MockAPI:
 
     def list_incidents(self, company_id: str, limit: int = 50) -> dict:
         if company_id not in {"technova", "cloudworks"}:
-            raise ValueError("Unknown company.")
+            raise APIError("Unknown company.", 400, "INVALID_REQUEST")
         items = []
         for item in sorted(self.incidents.values(), key=lambda row: row["created_at"], reverse=True):
             if item["company_id"] != company_id:
@@ -300,7 +302,7 @@ class MockAPI:
 
     def search_memories(self, company_id: str, q: str, limit: int = 5) -> dict:
         if company_id not in {"technova", "cloudworks"}:
-            raise ValueError("Unknown company.")
+            raise APIError("Unknown company.", 400, "INVALID_REQUEST")
         query_words = set(re.findall(r"[a-z0-9]{3,}", (q or "").lower()))
         scored = []
         for memory in self.memories:
