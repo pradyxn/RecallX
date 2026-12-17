@@ -41,7 +41,7 @@ TechNova (`technova`) and CloudWorks (`cloudworks`) have separate Hindsight bank
 
 Python, Streamlit, FastAPI, Pydantic, Uvicorn, Groq API, Hindsight, SQLite, `sqlite3`, regex-based Privacy Guard, pytest, HTTPX, Git, and GitHub.
 
-The current official Python client package is `hindsight-client` (`from hindsight_client import Hindsight`). Maitreyi must verify the exact SDK version, methods, and payload/metadata support against the [official Hindsight Python SDK documentation](https://docs.hindsight.ai/cloud/python-sdk/) before implementing backend integration. Do not substitute fabricated or in-memory results while claiming they are Hindsight data.
+The backend-v2 pull request contains a Hindsight client integration using `hindsight-client` (`from hindsight_client import Hindsight`). Before release, verify the pinned SDK version, methods, payload/metadata support, and live retain/recall behavior against the [official Hindsight Python SDK documentation](https://docs.hindsight.ai/cloud/python-sdk/). Do not substitute fabricated or in-memory results while claiming they are Hindsight data.
 
 ## Installation
 
@@ -94,19 +94,15 @@ export FRONTEND_BACKEND_URL=http://127.0.0.1:8000
 
 On PowerShell, use `$env:RECALLX_API_MODE = "real"` and `$env:FRONTEND_BACKEND_URL = "http://127.0.0.1:8000"`. Do not source or load the root `.env` into the Streamlit process.
 
-After Maitreyi's FastAPI backend is implemented and configured, start it from the project root:
+The FastAPI backend and the first combined application integration are already merged into `main` through [PR #2](https://github.com/pradyxn/RecallX/pull/2) and [PR #3](https://github.com/pradyxn/RecallX/pull/3). The latest frontend reconciliation is being staged separately; mock-mode success is not proof of live Groq or Hindsight operation.
+
+Start the backend from the repository root:
 
 ```bash
 uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-In another terminal:
-
-```bash
-streamlit run frontend/app.py
-```
-
-The exact `backend/app/main.py` entry point is backend-owned and must be supplied by Maitreyi. The frontend does not provide a substitute backend in real mode.
+In another terminal, run Streamlit with `RECALLX_API_MODE=real` and `FRONTEND_BACKEND_URL=http://127.0.0.1:8000`. Keep provider credentials and Hindsight bank IDs in the backend process only.
 
 ## Environment variables
 
@@ -148,10 +144,10 @@ See [`docs/demo_script.md`](docs/demo_script.md) for the judge-facing sequence.
 
 ## Tests and checks
 
-Run the owned frontend and security test suite:
+Run the complete automated test suite:
 
 ```bash
-python -m pytest -q tests/frontend tests/security
+python -m pytest -q tests
 ```
 
 Or run the project check wrapper:
@@ -160,7 +156,7 @@ Or run the project check wrapper:
 python scripts/run_checks.py
 ```
 
-`run_checks.py` compiles the owned Python modules, runs frontend/security tests, and performs `git diff --check`. Backend endpoint and integration tests remain Maitreyi's responsibility until her branch is merged.
+The check wrapper compiles the frontend, backend and scripts, runs frontend, backend and security tests, and performs Git whitespace checks. A passing automated suite does not replace live Groq/Hindsight verification.
 
 ## Memory evaluation
 
@@ -176,39 +172,23 @@ Use `--non-interactive` to skip manual prompts; in that mode manual root-cause a
 
 ## GitHub repository and branch status
 
-The public repository is [`pradyxn/RecallX`](https://github.com/pradyxn/RecallX).
+The public repository is [`pradyxn/RecallX`](https://github.com/pradyxn/RecallX). The default branch is `main` and already contains the backend implementation and first combined frontend/backend integration. PR #1 (latest frontend) remains open with conflicts; PR #2 (backend) and PR #3 (initial integration) are merged. The latest frontend reconciliation is being prepared on `integration/recallx-final` from current `main`.
 
-- `main` is the shared baseline branch at `2a592db5781088aee0e9c29c8253ca63aa2b12f2`.
-- `feat/pradyun-frontend` contains Pradyun's implementation and is the current working branch.
-- The repository's default branch is currently `feat/pradyun-frontend`; use the explicit branch names below when collaborating.
-- Review Pradyun's work against `main` through a pull request before merging.
-- Maitreyi should create `feat/maitreyi-backend` from the baseline on `main`, not from Pradyun's feature branch.
+## Branch ownership
 
-To refresh both refs locally:
+- `main` — shared integrated baseline.
+- `feat/pradyun-frontend` — latest frontend presentation, navigation, API adapter and frontend tests.
+- `feat/maitreyi-backend-v2` — Maitreyi's backend implementation, already merged.
+- `integration/recallx-final` — staging branch for reconciling the latest frontend with the integrated application.
 
-```bash
-git fetch origin
-git switch feat/pradyun-frontend
-git pull --ff-only
-git switch main
-git pull --ff-only
-```
-
-## Git workflow and ownership
-
-- `main` — frozen shared baseline.
-- `feat/pradyun-frontend` — Pradyun's frontend, Privacy Guard, security/frontend tests, fixtures, scripts, docs, and README.
-- `feat/maitreyi-backend` — Maitreyi's API, config, database, models, schemas, services, and backend tests.
-- `integration/recallx` — integration branch created from updated `main` after both feature branches are reviewed and merged.
-
-Do not independently change the frozen API contract or another participant's owned implementation. Never force-push `main`.
+The older `feat/maitreyi-backend` branch has unrelated history and is not an integration source. Do not force-push `main`, delete the original feature branches or overwrite backend-owned files to resolve frontend conflicts.
 
 ## Known limitations and remaining integration work
 
-- The GitHub repository and both the shared baseline and Pradyun feature branch are now published. The current default branch is still `feat/pradyun-frontend`; the shared baseline is available explicitly as `main`.
-- Maitreyi's FastAPI routes, database/models/services, Groq integration, Hindsight retrieval/retention, and backend tests are not present in this branch. Backend directories other than the Privacy Guard contain scaffolding only. Real API integration and end-to-end company-isolation verification therefore remain pending.
-- The frontend has been locally smoke-tested in Streamlit in mock mode, including the Overview and the three workspace routes. This does not verify live FastAPI/Groq/Hindsight behavior.
-- GitHub Actions CI is configured in `.github/workflows/quality.yml` for pushes and pull requests. The first run after adding the workflow must complete successfully before treating CI as verified. Run `python scripts/run_checks.py` locally as well.
-- Hindsight SDK version and method compatibility must be verified by Maitreyi against the official SDK before backend integration.
-- Regex redaction is a basic privacy layer, not a guarantee against every possible secret. Keep backend fail-closed enforcement mandatory.
-- Both participants must complete the Band AI Desktop usage required by the project brief and retain genuine evidence; this repository does not establish that usage.
+- PR #3's integration description reported that live AI investigation was returning HTTP 502. The cause and current status must be established with real credentials and a running backend.
+- Live Groq analysis, Hindsight retain/recall, company-bank isolation, and restart persistence must be tested against the configured services before claiming end-to-end readiness.
+- The exact installed `hindsight-client` version and its live API compatibility need verification; the dependency is not yet pinned.
+- Regex redaction is a basic privacy layer and does not guarantee detection of every possible secret. Keep backend fail-closed enforcement mandatory, review request-size limits and logs, and use synthetic data for demonstrations.
+- Run the full backend-inclusive CI suite on the final integration branch. Mock tests and earlier CI runs do not prove live AI or memory behavior.
+- Both participants must complete any platform-usage requirements specified in the project brief and retain genuine evidence. This repository alone does not establish that usage.
+
