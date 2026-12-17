@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import streamlit as st
 
+
 _CSS_PATH = Path(__file__).resolve().parents[2] / "frontend" / "assets" / "recallx.css"
 
 
@@ -42,7 +43,7 @@ def apply_theme(active_page: str = "Overview") -> None:
 
     try:
         names = {c["id"]: c["name"] for c in get_api().get_companies()["items"]}
-    except Exception:
+    except APIError:
         names = {}
 
     if names:
