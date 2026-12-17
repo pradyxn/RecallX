@@ -41,7 +41,7 @@ TechNova (`technova`) and CloudWorks (`cloudworks`) have separate Hindsight bank
 
 Python, Streamlit, FastAPI, Pydantic, Uvicorn, Groq API, Hindsight, SQLite, `sqlite3`, regex-based Privacy Guard, pytest, HTTPX, Git, and GitHub.
 
-The merged backend uses the Hindsight Python client package `hindsight-client` (`from hindsight_client import Hindsight`). Its dependency is not yet pinned. Before release, verify the installed SDK version, methods, payload/metadata support, and live retain/recall behavior against the [official Hindsight Python SDK documentation](https://docs.hindsight.ai/cloud/python-sdk/), then pin the verified version. Do not substitute fabricated or in-memory results while claiming they are Hindsight data.
+The merged backend pins the Hindsight Python client to `hindsight-client==1.3.2` (`from hindsight_client import Hindsight`). This version was installed successfully by CI and its documented synchronous `retain` and `recall` methods support the options used here, including metadata, document IDs, synchronous retention, and recall budgets. See the [official SDK guide](https://docs.hindsight.ai/cloud/python-sdk/). Live credentials and server connectivity still require an end-to-end smoke test. Do not substitute fabricated or in-memory results while claiming they are Hindsight data.
 
 ## Installation
 
