@@ -42,9 +42,28 @@ if st.button("Run investigation", type="primary", disabled=not bool(incident_id.
             investigation = api.investigate(incident_id.strip(), {"memory_enabled": memory_enabled})
         st.session_state["current_investigation"] = investigation
         st.session_state["current_incident_id"] = incident_id.strip()
+        runs = st.session_state.setdefault("impact_runs", {})
+        runs.setdefault(incident_id.strip(), {})[memory_enabled] = investigation
         st.success("Investigation completed.")
     except APIError as exc:
         st.error(f"Investigation failed ({exc.code}): {exc}")
+
+runs = st.session_state.get("impact_runs", {}).get(incident_id.strip(), {})
+if runs:
+    st.subheader("Memory impact")
+    for column, enabled in zip(st.columns(2), (False, True)):
+        with column.container(border=True):
+            st.markdown("**With memory**" if enabled else "**Without memory**")
+            run = runs.get(enabled)
+            if not run:
+                st.caption(f"Turn the memory toggle {'on' if enabled else 'off'} and run the investigation to fill this side.")
+                continue
+            found = memory_display_allowed(enabled, run.get("recalled_memories"))
+            st.write(f"Historical incidents recalled: {len(found)}")
+            for item in found:
+                st.caption(item.get("summary", ""))
+            for rec in run.get("recommendations", []):
+                st.write(f"- {rec.get('title', 'Recommendation')}")
 
 investigation = st.session_state.get("current_investigation")
 if investigation and investigation.get("incident_id") == incident_id.strip():
