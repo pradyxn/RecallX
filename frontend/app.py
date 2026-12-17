@@ -33,7 +33,10 @@ with st.sidebar:
     else:
         st.success("REAL API MODE")
     st.page_link("pages/1_Submit_Incident.py", label="Submit incident", icon="📝")
-    st.page_link("pages/2_AI_Investigation.py", label="AI investigation", icon="✳")
-    st.page_link("pages/3_Memory_Explorer.py", label="Memory explorer", icon="◈")
-
+    st.page_link("pages/2_AI_Investigation.py", label="AI investigation", icon="🔍")
+    st.page_link(
+    "pages/3_Memory_Explorer.py",
+    label="Memory explorer",
+    icon="🧠"
+)
 render_landing_page(height=920)
