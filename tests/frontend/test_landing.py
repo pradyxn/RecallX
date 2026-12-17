@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LANDING_SOURCE = (ROOT / "frontend" / "components" / "landing.py").read_text(encoding="utf-8")
 APP_SOURCE = (ROOT / "frontend" / "app.py").read_text(encoding="utf-8")
 THEME_SOURCE = (ROOT / "frontend" / "assets" / "recallx.css").read_text(encoding="utf-8")
+PAGE_THEME_SOURCE = (ROOT / "frontend" / "components" / "theme.py").read_text(encoding="utf-8")
 
 
 def test_overview_keeps_scroll_reveal_and_pointer_interactions():
@@ -72,8 +73,9 @@ def test_landing_and_app_use_midnight_indigo_iridescent_palette():
     assert "#070816" in LANDING_SOURCE
     assert "#a78bfa" in LANDING_SOURCE
     assert "#67e8f9" in LANDING_SOURCE
-    assert "--bg:#070816" in THEME_SOURCE
-    assert "--mint:#a78bfa" in THEME_SOURCE
+    assert "--rx-bg:#070816" in THEME_SOURCE
+    assert "--rx-violet:#a78bfa" in THEME_SOURCE
+    assert "--rx-cyan:#67e8f9" in THEME_SOURCE
 
 
 def test_overview_motion_is_animated_and_independent():
@@ -121,3 +123,36 @@ def test_landing_fragment_scopes_css_and_preserves_interactive_script():
     assert "body{background:" not in fragment
     assert "<html" not in fragment
     assert "<head>" not in fragment
+
+
+def test_homepage_and_workspace_pages_keep_a_wheel_scroll_container():
+    assert '[data-testid="stMain"]{overflow-y:auto!important;' in APP_SOURCE
+    assert '[data-testid="stMain"]{\n  overflow-y:auto!important;' in THEME_SOURCE
+    assert "overflow:visible!important" not in APP_SOURCE
+    assert "overflow-y:visible" not in THEME_SOURCE
+
+
+def test_landing_and_workspace_share_display_body_and_mono_fonts():
+    for font in ("Inter", "Oxanium", "IBM Plex Mono"):
+        assert font in LANDING_SOURCE
+        assert font in THEME_SOURCE
+    assert "Manrope" not in THEME_SOURCE
+    assert "Manrope" not in LANDING_SOURCE
+
+
+def test_workspace_navigation_uses_one_mode_badge_without_health_noise():
+    assert "rx-mode-badge" in PAGE_THEME_SOURCE
+    assert "API healthy" not in PAGE_THEME_SOURCE
+    assert "API degraded" not in PAGE_THEME_SOURCE
+    assert "API unreachable" not in PAGE_THEME_SOURCE
+    assert "get_api().health()" not in PAGE_THEME_SOURCE
+    assert "LIVE API" in PAGE_THEME_SOURCE
+    assert "MOCK DATA" in PAGE_THEME_SOURCE
+
+
+def test_workspace_pages_share_display_font_and_centered_hero():
+    assert ".rx-page-hero h1" in THEME_SOURCE
+    assert "font-family:var(--rx-display)" in THEME_SOURCE
+    assert ".rx-eyebrow" in THEME_SOURCE
+    assert "max-width:1360px" in THEME_SOURCE
+    assert "stHeader" in THEME_SOURCE
