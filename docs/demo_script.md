@@ -1,43 +1,65 @@
-# RecallX Judge Demonstration Script
+# RecallX Live Demonstration Script
 
-## Preparation
+## Demonstration objective
 
-- Use synthetic data only and the `production-simulated` environment label.
-- Confirm the backend health endpoint, Groq configuration, and both Hindsight company banks.
-- Set `RECALLX_API_MODE=real` and `FRONTEND_BACKEND_URL` to the running FastAPI URL.
-- Run `python scripts/seed_demo.py` only against a resettable demonstration database and verify that successful/unsuccessful feedback was actually retained in Hindsight.
-- Do not describe mock results as real analysis or memory retrieval.
+Show how RecallX moves from a new incident to an engineer-verified outcome, then uses that outcome as company-scoped context for a later investigation. The live application uses the configured FastAPI backend, Groq, and Hindsight services. Mock mode is a separate fallback for UI development and must never be presented as live provider output.
+
+## Before the demonstration
+
+- Start the FastAPI backend with `RECALLX_API_MODE=live`.
+- Start Streamlit with `RECALLX_API_MODE=real` and `FRONTEND_BACKEND_URL` pointing to the backend.
+- Confirm the backend health endpoint and that the configured Groq service and both Hindsight company banks are reachable.
+- Use synthetic incident data and the `production-simulated` environment label.
+- Use a resettable demonstration database. The seed script creates records through the public API; repeated runs create additional incidents.
+- Confirm that a feedback response reports successful retention and that the corresponding memory is visible through Memory Explorer before claiming that a lesson was retained.
+- Do not enter credentials, tokens, personal data, or production secrets in incident content or engineer feedback.
 
 ## Storyline
 
 ### 1. First TechNova database timeout — establish a baseline
 
-Submit `01_technova_first_database_timeout.log` for TechNova / `order-service`. Explain that the first investigation should have no relevant historical memory. Review the possible connection-pool hypothesis and its evidence. The root cause remains unconfirmed until the engineer validates connection metrics. Record the verified pool-exhaustion cause and successful pool-configuration fix through the feedback control.
+Submit `01_technova_first_database_timeout.log` for TechNova / `order-service`. Turn Memory ON and show that there is no relevant prior incident yet. Review Groq's possible connection-pool hypothesis and the log evidence. The root cause remains unconfirmed until the engineer validates connection metrics. Record the verified pool-exhaustion cause and successful pool-configuration fix through the feedback control.
 
-### 2. Similar TechNova timeout — demonstrate learning
+### 2. Similar TechNova timeout — demonstrate memory retrieval
 
-Submit `02_technova_similar_database_timeout.log`. Turn Memory ON. Show the first incident in recalled history, including its source incident reference, successful outcome, and explanation of why it is relevant. The agent should recommend checking the pool configuration while making clear that the engineer must verify the conditions.
+Submit `02_technova_similar_database_timeout.log`. Turn Memory ON. Show the earlier TechNova incident returned by Hindsight, its source incident reference, recorded outcome, and relevance explanation. Compare the historical evidence with the current logs. The previous fix is a lead, not proof that the new incident has the same cause.
 
-### 3. CloudWorks payment 502 — demonstrate company isolation
+### 3. CloudWorks payment 502 — demonstrate company scoping
 
-Submit `03_cloudworks_payment_gateway_502.log` under CloudWorks. Show that TechNova's database memory is not injected into CloudWorks. Review gateway, proxy/load-balancer, deployment, and network hypotheses. The agent must not force an irrelevant database memory match. After the engineer verifies the gateway outcome, record its successful resolution so CloudWorks learns within its own bank.
+Submit `03_cloudworks_payment_gateway_502.log` under CloudWorks. Show that TechNova's database history is not supplied to the CloudWorks investigation. Review gateway, proxy/load-balancer, deployment, and network hypotheses. After the engineer verifies the gateway outcome, record the successful resolution in CloudWorks' own memory scope.
 
 ### 4. TechNova timeout with a network root cause — demonstrate contextual negative learning
 
-Submit `04_technova_network_root_cause.log`. Show that a pool-oriented recommendation is a reasonable hypothesis, then inspect network telemetry and packet-loss evidence. Record that the pool recommendation was attempted but unsuccessful in this case and that network connectivity was the verified cause. Emphasize that one unsuccessful recommendation must not be generalized into a universal rule.
+Submit `04_technova_network_root_cause.log`. Inspect the pool-oriented recommendation, then compare it with network telemetry and packet-loss evidence. Record that the pool recommendation was attempted but did not resolve this incident, and record the verified network cause. Explain why one unsuccessful recommendation must not become a universal rule.
 
 ### 5. Memory Explorer
 
-Search each company independently. Show source incidents, outcomes, verified root causes, fixes, rejected or unsuccessful suggestions, and the context attached to lessons. Confirm that the company selector controls the history and memory endpoint scope.
+Search TechNova and CloudWorks independently. Show the source incidents, outcomes, verified root causes, fixes, and unsuccessful suggestions with their context. Confirm that the company selector preserves the selected company's scope.
 
-## Memory ON/OFF explanation
+## Memory ON/OFF comparison
 
-Use the same incident input, Groq model, system prompt, output schema, and analysis settings for both runs. With Memory ON, the backend retrieves that company's Hindsight memories and injects relevant history into analysis. With Memory OFF, it performs no historical retrieval, injects no historical context, and returns `recalled_memories: []`. Do not retain the test incident until both runs are complete. Present only measured Recall@1, reviewed root-cause results, and measured diagnosis times from `scripts/evaluate_memory.py`; do not invent improvement percentages.
+Use the same incident input and analysis settings for both runs.
+
+- **Memory ON:** the backend retrieves historical memories from the selected company's Hindsight bank and supplies relevant context to Groq.
+- **Memory OFF:** the backend skips historical retrieval, injects no historical context, and returns an empty `recalled_memories` list.
+
+Do not submit feedback for the evaluation incident until both runs are complete. Present only measured Recall@1, reviewed root-cause results, and diagnosis times from `scripts/evaluate_memory.py`. Do not invent improvement percentages.
+
+## Technical explanation
+
+- Streamlit owns the interface and calls FastAPI through the shared REST contract.
+- FastAPI validates requests and applies Privacy Guard to incident content before persistence or provider calls.
+- SQLite is the authoritative application store for incidents, recommendations, feedback, and verification state.
+- Groq generates structured investigation hypotheses and recommendations.
+- Hindsight retrieves and retains company-scoped engineering knowledge.
+- Engineer verification determines whether an outcome is eligible to become a trusted learning signal.
 
 ## Safety and honesty notes
 
-- All sample logs are synthetic.
-- Do not claim Hindsight retention succeeded unless the backend response and Memory Explorer verify it.
-- Do not describe AI hypotheses as confirmed root causes.
-- Do not imply recommendations are executed automatically.
-- Do not imply regex redaction guarantees that all secrets are detected.
+- All bundled sample logs are synthetic.
+- Distinguish live provider responses from mock/demo data.
+- Do not claim a memory was retained unless the API response and Memory Explorer confirm it.
+- Do not describe an AI hypothesis or retrieved memory as a confirmed root cause.
+- Recommendations are not executed automatically.
+- Regex redaction is not guaranteed to detect every possible secret.
+- **Outstanding security hardening:** free-text feedback fields (`reason`, `confirmed_root_cause`, `resolution`, and `modified_recommendation`) must be sanitized before Hindsight retention. Do not enter sensitive values in those fields until that additional scan is implemented.
