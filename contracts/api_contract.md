@@ -49,7 +49,7 @@ All application record IDs are UUID strings. Timestamps are ISO 8601.
 | `resolution` | string or null |
 | `memory_enabled` | boolean or null |
 
-Raw incident content must not be stored in SQLite or application logs. Only sanitized content may be stored.
+Raw incident content must not be stored in SQLite or application logs. Only sanitized incident content may be stored. Engineer-entered feedback is a separate input surface and must be sanitized before any external memory retention.
 
 ### Recommendation
 
@@ -81,7 +81,7 @@ Raw incident content must not be stored in SQLite or application logs. Only sani
 
 ### Hindsight memory metadata
 
-Where supported by the actual Hindsight API, retain: `company_id`, `source_incident_id`, `service_name`, `incident_category`, `environment`, original recommendation, feedback outcome, confirmed root cause, successful resolution, failure context, and lesson learned. Never store secrets or unredacted logs in Hindsight.
+Where supported by the actual Hindsight API, retain: `company_id`, `source_incident_id`, `service_name`, `incident_category`, `environment`, original recommendation, feedback outcome, confirmed root cause, successful resolution, failure context, and lesson learned. Never store secrets or unredacted logs in Hindsight. Incident content is scanned by Privacy Guard before persistence and provider calls. Outstanding implementation requirement: engineer-entered feedback fields (reason, confirmed root cause, resolution, and modified recommendation) must also pass through Privacy Guard before Hindsight retention; do not submit sensitive values in those fields until this is implemented.
 
 SQLite is authoritative for incident records, recommendation status, and verification status. Hindsight is the persistent learned-knowledge and retrieval layer.
 
