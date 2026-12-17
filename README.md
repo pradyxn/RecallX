@@ -174,17 +174,25 @@ The script runs five retrieval queries, calculates Recall@1 against expected sou
 
 Use `--non-interactive` to skip manual prompts; in that mode manual root-cause accuracy and time-to-useful-diagnosis remain unmeasured.
 
-## GitHub remote handoff
+## GitHub repository and branch status
 
-The working repository currently exists as a local Git repository because the connected GitHub operations cannot create a new remote repository. To publish it, create an empty repository named `RecallX` under the `pradyxn` GitHub account, add Maitreyi as a collaborator, then from this project directory run:
+The public repository is [`pradyxn/RecallX`](https://github.com/pradyxn/RecallX).
+
+- `main` is the shared baseline branch at `2a592db5781088aee0e9c29c8253ca63aa2b12f2`.
+- `feat/pradyun-frontend` contains Pradyun's implementation and is the current working branch.
+- The repository's default branch is currently `feat/pradyun-frontend`; use the explicit branch names below when collaborating.
+- Review Pradyun's work against `main` through a pull request before merging.
+- Maitreyi should create `feat/maitreyi-backend` from the baseline on `main`, not from Pradyun's feature branch.
+
+To refresh both refs locally:
 
 ```bash
-git remote add origin https://github.com/pradyxn/RecallX.git
-git push -u origin main
-git push -u origin feat/pradyun-frontend
+git fetch origin
+git switch feat/pradyun-frontend
+git pull --ff-only
+git switch main
+git pull --ff-only
 ```
-
-Maitreyi should create her branch from the baseline commit SHA recorded in [`docs/repository_handoff.md`](docs/repository_handoff.md), not from the frontend feature branch.
 
 ## Git workflow and ownership
 
