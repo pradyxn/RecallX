@@ -172,22 +172,22 @@ Use `--non-interactive` to skip manual prompts; in that mode manual root-cause a
 
 ## GitHub repository and branch status
 
-The public repository is [`pradyxn/RecallX`](https://github.com/pradyxn/RecallX). The default branch is `main` and already contains the backend implementation and first combined frontend/backend integration. PR #1 (latest frontend) remains open with conflicts; PR #2 (backend) and PR #3 (initial integration) are merged. The latest frontend reconciliation is being prepared on `integration/recallx-final` from current `main`.
+The public repository is [`pradyxn/RecallX`](https://github.com/pradyxn/RecallX). The default branch is `main` and contains the backend plus the reconciled latest frontend. PR #2 (backend), PR #3 (first combined integration), and PR #4 (latest frontend reconciliation) are merged. PR #1 was the earlier frontend-only proposal and is superseded by PR #4.
 
 ## Branch ownership
 
 - `main` — shared integrated baseline.
-- `feat/pradyun-frontend` — latest frontend presentation, navigation, API adapter and frontend tests.
-- `feat/maitreyi-backend-v2` — Maitreyi's backend implementation, already merged.
-- `integration/recallx-final` — staging branch for reconciling the latest frontend with the integrated application.
+- `feat/pradyun-frontend` — original frontend proposal; its final changes were reconciled through PR #4.
+- `feat/maitreyi-backend-v2` — Maitreyi's backend implementation, merged through PR #2.
+- `integration/recallx-final` — final integration branch, merged into `main` through PR #4 and retained as the integration record.
 
 The older `feat/maitreyi-backend` branch has unrelated history and is not an integration source. Do not force-push `main`, delete the original feature branches or overwrite backend-owned files to resolve frontend conflicts.
 
 ## Known limitations and remaining integration work
 
-- PR #3's integration description reported that live AI investigation was returning HTTP 502. The cause and current status must be established with real credentials and a running backend.
-- Live Groq analysis, Hindsight retain/recall, company-bank isolation, and restart persistence must be tested against the configured services before claiming end-to-end readiness.
-- The exact installed `hindsight-client` version and its live API compatibility need verification; the dependency is not yet pinned.
+- PR #3 documented an HTTP 502 during live AI investigation. The code is integrated, but the live cause cannot be confirmed without valid backend Groq credentials and a running service.
+- Live Groq investigation, Hindsight retain/recall, company-bank isolation, and restart persistence remain release smoke tests. Do not claim live end-to-end readiness until they pass.
+- `hindsight-client==1.3.2` is pinned. The CI environment installed it successfully and the automated test suite passed; the live Hindsight server and bank IDs still require configuration.
+- The merged `main` quality run passed: 132 tests, Python compilation, and both whitespace checks. This does not establish live provider connectivity.
 - Regex redaction is a basic privacy layer and does not guarantee detection of every possible secret. Keep backend fail-closed enforcement mandatory, review request-size limits and logs, and use synthetic data for demonstrations.
-- Run the full backend-inclusive CI suite on the final integration branch. Mock tests and earlier CI runs do not prove live AI or memory behavior.
 - Both participants must complete any platform-usage requirements specified in the project brief and retain genuine evidence. This repository alone does not establish that usage.
