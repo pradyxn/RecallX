@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import streamlit as st
 
+from frontend.services.api_client import APIError, get_api
 
 _CSS_PATH = Path(__file__).resolve().parents[2] / "frontend" / "assets" / "recallx.css"
 
