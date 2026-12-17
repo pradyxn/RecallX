@@ -1,22 +1,22 @@
 # RecallX Repository Handoff
 
-## Current local Git refs
+## Current GitHub refs
 
-- Baseline on `main`: `2a592db5781088aee0e9c29c8253ca63aa2b12f2`
-- Pradyun feature branch: `feat/pradyun-frontend`
+Repository: [`pradyxn/RecallX`](https://github.com/pradyxn/RecallX)
 
-The baseline commit contains the frozen contract, examples, required folder scaffold, `.gitignore`, `.env.example`, initial `requirements.txt`, README, and the fail-closed Privacy Guard interface scaffold. The frontend feature branch starts from exactly that baseline.
+- Shared baseline branch: `main` at `2a592db5781088aee0e9c29c8253ca63aa2b12f2`.
+- Pradyun feature branch: `feat/pradyun-frontend`.
+- The repository's default branch is currently `feat/pradyun-frontend`; always specify `main` explicitly when creating Maitreyi's branch or reviewing the frontend work.
+- The baseline commit contains the frozen contract, examples, required folder scaffold, `.gitignore`, `.env.example`, initial `requirements.txt`, README, and the fail-closed Privacy Guard interface scaffold.
 
-## Publish the local repository
-
-The connected GitHub integration can inspect and update repositories but does not expose a repository-creation operation. Create an empty GitHub repository named `RecallX` under the `pradyxn` account. Add Maitreyi as a collaborator. Do not initialize it with a README, license, or `.gitignore`, because those files are already committed locally.
-
-Then run from the local `RecallX/` directory:
+## Local checkout refresh
 
 ```bash
-git remote add origin https://github.com/pradyxn/RecallX.git
-git push -u origin main
-git push -u origin feat/pradyun-frontend
+git fetch origin
+git switch feat/pradyun-frontend
+git pull --ff-only
+git switch main
+git pull --ff-only
 ```
 
 ## Maitreyi branch setup
