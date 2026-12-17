@@ -41,7 +41,7 @@ TechNova (`technova`) and CloudWorks (`cloudworks`) have separate Hindsight bank
 
 Python, Streamlit, FastAPI, Pydantic, Uvicorn, Groq API, Hindsight, SQLite, `sqlite3`, regex-based Privacy Guard, pytest, HTTPX, Git, and GitHub.
 
-The backend-v2 pull request contains a Hindsight client integration using `hindsight-client` (`from hindsight_client import Hindsight`). Before release, verify the pinned SDK version, methods, payload/metadata support, and live retain/recall behavior against the [official Hindsight Python SDK documentation](https://docs.hindsight.ai/cloud/python-sdk/). Do not substitute fabricated or in-memory results while claiming they are Hindsight data.
+The merged backend uses the Hindsight Python client package `hindsight-client` (`from hindsight_client import Hindsight`). Its dependency is not yet pinned. Before release, verify the installed SDK version, methods, payload/metadata support, and live retain/recall behavior against the [official Hindsight Python SDK documentation](https://docs.hindsight.ai/cloud/python-sdk/), then pin the verified version. Do not substitute fabricated or in-memory results while claiming they are Hindsight data.
 
 ## Installation
 
@@ -125,7 +125,7 @@ The canonical fixtures are in [`data/demo_incidents/`](data/demo_incidents/):
 3. CloudWorks payment HTTP 502 — investigate gateway/proxy/deployment/network causes without importing TechNova memories.
 4. TechNova database timeout with network root cause — record that the pool recommendation was attempted but unsuccessful in this specific context, and verify the network cause.
 
-After Maitreyi's backend is ready, seed via the public API only:
+After configuring Groq and Hindsight credentials and starting the backend in real API mode, seed via the public API only:
 
 ```bash
 RECALLX_API_MODE=real python scripts/seed_demo.py
@@ -191,4 +191,3 @@ The older `feat/maitreyi-backend` branch has unrelated history and is not an int
 - Regex redaction is a basic privacy layer and does not guarantee detection of every possible secret. Keep backend fail-closed enforcement mandatory, review request-size limits and logs, and use synthetic data for demonstrations.
 - Run the full backend-inclusive CI suite on the final integration branch. Mock tests and earlier CI runs do not prove live AI or memory behavior.
 - Both participants must complete any platform-usage requirements specified in the project brief and retain genuine evidence. This repository alone does not establish that usage.
-
