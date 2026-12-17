@@ -1,0 +1,5 @@
+2026-12-16T09:14:03Z INFO service=order-service env=production-simulated request_id=req-tn-1001 event=order_received
+2026-12-16T09:14:04Z WARN service=order-service db_pool active=40 idle=0 waiting=18 max=40
+2026-12-16T09:14:05Z ERROR service=order-service event=db_acquire_timeout timeout_ms=3000 request_id=req-tn-1001
+2026-12-16T09:14:05Z ERROR service=order-service event=order_persist_failed error=database_connection_timeout
+2026-12-16T09:14:06Z INFO service=order-service event=retry_scheduled request_id=req-tn-1001

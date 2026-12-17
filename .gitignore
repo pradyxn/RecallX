@@ -3,6 +3,7 @@
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
 
 # Python virtual environments
 .venv/
@@ -28,12 +29,19 @@ data/*.db
 data/*.sqlite
 data/*.sqlite3
 
+# Logs
+*.log
+!data/demo_incidents/*.log
+
+# Temporary files
+*.tmp
+
+# Local evaluation output
+/data/memory_evaluation.json
+
 # Mac files
 .DS_Store
 
 # IDE files
 .vscode/
 .idea/
-
-# Logs
-*.log
