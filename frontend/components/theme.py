@@ -74,7 +74,7 @@ def _service_state(value: object) -> str:
 
 def _render_status_chip() -> None:
     mode = _mode()
-    label = "MOCK · SYNTHETIC" if mode == "mock" else "LIVE API"
+    label = "MOCK · SYNTHETIC" if mode == "mock" else "LIVE · HEALTH CHECK"
     try:
         health = get_health_cached(
             mode,
@@ -84,6 +84,8 @@ def _render_status_chip() -> None:
         groq_state = _service_state(health.get("groq"))
         hindsight_state = _service_state(health.get("hindsight"))
         db_state = _service_state(health.get("db"))
+        if mode != "mock":
+            label = f"LIVE · G:{groq_state.upper()} H:{hindsight_state.upper()}"
         checked = health.get("checked_at") or "Cached health result"
         details = (
             f"Database: {db_state.upper()}\n"
@@ -94,6 +96,8 @@ def _render_status_chip() -> None:
     except APIError as exc:
         details = f"Backend health is unavailable. {exc}"
         groq_state = hindsight_state = "unknown"
+        if mode != "mock":
+            label = "LIVE · HEALTH UNKNOWN"
 
     with st.popover(label, use_container_width=False):
         st.markdown("**System status**")
