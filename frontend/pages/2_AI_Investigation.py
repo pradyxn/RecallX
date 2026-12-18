@@ -390,7 +390,12 @@ if investigation and investigation.get("incident_id") == selected_id:
                         elif selected_outcome == "not_investigated":
                             st.info("Saved to records · Not retained as a failure")
                         else:
-                            st.warning("Saved to records · Memory retention is pending or unavailable")
+                            st.warning(
+                                saved.get(
+                                    "message",
+                                    "Saved to records · Memory retention is pending or unavailable",
+                                )
+                            )
                         st.session_state.pop(f"feedback_choice_{rec_id}", None)
                     except APIError:
                         st.error("Feedback could not be saved. Privacy scanning may have failed; no unsanitized feedback was stored.")
