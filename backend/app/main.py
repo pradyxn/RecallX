@@ -29,13 +29,35 @@ logger = logging.getLogger("recallx.api")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Validate critical configuration and initialize SQLite safely."""
-    settings = get_settings()
+    try:
+        settings = get_settings()
+    except (ValueError, OSError) as exc:
+        raise RuntimeError(
+            f"RecallX startup configuration error: {exc}"
+        ) from exc
+
     if settings.api_mode == "live" and not settings.groq_api_key:
         raise RuntimeError(
             "RecallX startup failed: GROQ_API_KEY is missing. "
             "Add it to the backend .env file or set RECALLX_API_MODE=mock."
         )
-    initialize_database()
+    hindsight_ready = all((
+        settings.hindsight_base_url,
+        settings.hindsight_api_key,
+        settings.hindsight_technova_bank_id,
+        settings.hindsight_cloudworks_bank_id,
+    ))
+    if settings.api_mode == "live" and not hindsight_ready:
+        logger.warning(json.dumps({
+            "event": "hindsight_not_configured",
+            "fallback": "investigations_continue_without_memory",
+        }))
+    try:
+        initialize_database()
+    except Exception as exc:
+        raise RuntimeError(
+            f"RecallX startup failed while initializing SQLite: {exc}"
+        ) from exc
     yield
 
 
