@@ -84,6 +84,6 @@ def test_markdown_export_produces_valid_multipage_pdf():
     pdf = markdown_to_pdf(report)
     assert pdf.startswith(b"%PDF-1.4")
     assert b"/Type /Pages" in pdf
-    page_count = re.search(rb"/Count (\\d+)", pdf)
+    page_count = re.search(rb"/Count (\d+)", pdf)
     assert page_count and int(page_count.group(1)) > 1
     assert pdf.rstrip().endswith(b"%%EOF")
