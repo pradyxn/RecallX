@@ -155,7 +155,7 @@ def test_mock_incident_history_filters_and_paginates_with_total():
     assert page["total"] == 2
     assert len(page["items"]) == 1
     assert page["items"][0]["company_id"] == "technova"
-    assert page["items"][0]["title"] == "Order timeout"
+    assert page["items"][0]["title"] == "Payment timeout"
 
     severity = api.list_incidents("technova", severity="high")
     assert severity["total"] == 1
