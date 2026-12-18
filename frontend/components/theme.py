@@ -17,7 +17,7 @@ from frontend.services.api_client import (
 
 ROOT = Path(__file__).resolve().parents[2]
 _CSS_PATH = ROOT / "frontend" / "assets" / "recallx.css"
-_FX_PATH = ROOT / "frontend" / "assets" / "fx" / "particles.js"
+_FX_PATH = ROOT / "frontend" / "assets" / "fx" / "particles.js"\n_PALETTE_PATH = ROOT / "frontend" / "assets" / "fx" / "palette.js"
 
 PAGES = (
     ("Home", "app.py", "⌂"),
