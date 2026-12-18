@@ -27,8 +27,15 @@ class APIError(RuntimeError):
 
 
 @st.cache_resource(show_spinner=False, max_entries=8)
-def _shared_http_client(base_url: str, timeout: float, access_token: str = "") -> httpx.Client:
-    """Keep one bounded, connection-pooled HTTP client per process/config."""
+def _shared_http_client(
+    base_url: str,
+    timeout: float,
+    access_token: str = "",
+) -> httpx.Client:
+    """Keep a bounded, connection-pooled HTTP client per process/config."""
+    headers = {"Accept": "application/json"}
+    if access_token:
+        headers["X-RecallX-Token"] = access_token
     return httpx.Client(
         base_url=base_url,
         timeout=httpx.Timeout(timeout, connect=min(timeout, 5.0)),
@@ -37,7 +44,7 @@ def _shared_http_client(base_url: str, timeout: float, access_token: str = "") -
             max_keepalive_connections=16,
             keepalive_expiry=30.0,
         ),
-        headers={**{"Accept": "application/json"}, **({"X-RecallX-Token": access_token} if access_token else {})},
+        headers=headers,
     )
 
 
@@ -52,6 +59,7 @@ class HTTPAPIClient:
         timeout: float = 6.5,
         investigate_timeout: float = 90.0,
         client: httpx.Client | None = None,
+        access_token: str | None = None,
     ):
         self.base_url = (
             base_url
@@ -60,6 +68,11 @@ class HTTPAPIClient:
         self.timeout = timeout
         self.investigate_timeout = max(75.0, investigate_timeout)
         self._client = client
+        self.access_token = (
+            access_token
+            if access_token is not None
+            else os.getenv("RECALLX_SHARED_ACCESS_TOKEN", "")
+        )
 
     def _request(
         self,
@@ -75,7 +88,12 @@ class HTTPAPIClient:
             if path.endswith("/investigate")
             else self.timeout
         )
-        client = self._client or _shared_http_client(self.base_url, self.timeout, self.access_token)
+        client = self._client or _shared_http_client(
+            self.base_url,
+            self.timeout,
+            self.access_token,
+        )
+        # Only idempotent reads are retried. POST is never replayed.
         attempts = 3 if method == "GET" else 1
         response = None
 
@@ -115,7 +133,12 @@ class HTTPAPIClient:
                     "BACKEND_UNAVAILABLE",
                 ) from exc
 
-        assert response is not None
+        if response is None:
+            raise APIError(
+                "The backend did not return a response.",
+                503,
+                "BACKEND_UNAVAILABLE",
+            )
         try:
             data = response.json() if response.content else {}
         except ValueError as exc:
@@ -209,7 +232,8 @@ def get_api():
     base_url = os.getenv(
         "FRONTEND_BACKEND_URL", "http://127.0.0.1:8000"
     ).rstrip("/")
-    signature = (mode, base_url)
+    access_token = os.getenv("RECALLX_SHARED_ACCESS_TOKEN", "")
+    signature = (mode, base_url, access_token)
     if st.session_state.get("_recallx_api_signature") != signature:
         st.session_state["_recallx_api"] = build_api(
             mode=mode,
@@ -220,13 +244,32 @@ def get_api():
 
 
 @st.cache_data(ttl=60, show_spinner=False)
-def get_companies_cached(mode: str, base_url: str, access_token: str = "") -> list[dict[str, Any]]:
-    """Cache company metadata across page reruns; this is not user data."""
-    result = HTTPAPIClient(base_url=base_url, access_token=access_token).get_companies() if mode == "real" else build_api(mode=mode, base_url=base_url).get_companies()
+def get_companies_cached(
+    mode: str,
+    base_url: str,
+    access_token: str = "",
+) -> list[dict[str, Any]]:
+    """Cache company metadata for sixty seconds to avoid rerun request costs."""
+    if mode == "real":
+        result = HTTPAPIClient(
+            base_url=base_url,
+            access_token=access_token,
+        ).get_companies()
+    else:
+        result = build_api(mode=mode, base_url=base_url).get_companies()
     return result.get("items", [])
 
 
 @st.cache_data(ttl=15, show_spinner=False)
-def get_health_cached(mode: str, base_url: str, access_token: str = "") -> dict[str, Any]:
-    """Cache lightweight service health to avoid a request on every rerun."""
-    if mode == "real":\n        return HTTPAPIClient(base_url=base_url, access_token=access_token).health()\n    return build_api(mode=mode, base_url=base_url).health()
+def get_health_cached(
+    mode: str,
+    base_url: str,
+    access_token: str = "",
+) -> dict[str, Any]:
+    """Cache service health briefly so status reads do not run every rerun."""
+    if mode == "real":
+        return HTTPAPIClient(
+            base_url=base_url,
+            access_token=access_token,
+        ).health()
+    return build_api(mode=mode, base_url=base_url).health()
