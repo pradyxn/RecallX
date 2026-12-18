@@ -73,6 +73,19 @@ def _retone_landing(source: str) -> str:
     }
     for old, new in palette.items():
         source = source.replace(old, new)
+    source = re.sub(
+        r'<nav aria-label="Primary">.*?</nav>',
+        '<nav aria-label="Primary"><b>RecallX</b><span class="links">'
+        '<a href="/" target="_top">Home</a>'
+        '<a href="/?rx_page=overview" target="_top">Overview</a>'
+        '<a href="/?rx_page=submit" target="_top">Submit</a>'
+        '<a href="/?rx_page=investigation" target="_top">Investigate</a>'
+        '<a href="/?rx_page=memory" target="_top">Memory</a>'
+        '</span></nav>',
+        source,
+        count=1,
+        flags=re.DOTALL,
+    )
     source = source.replace("'Oxanium','Arial Narrow',sans-serif", "'Inter',sans-serif")
     source = source.replace("'Oxanium',sans-serif", "'Inter',sans-serif")
     source = re.sub(r"\.arc\{[^{}]*\}", ".arc{display:none}", source)
