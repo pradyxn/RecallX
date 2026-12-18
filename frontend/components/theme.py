@@ -90,7 +90,7 @@ def _render_status_chip() -> None:
         pass
 
     overall = "Live" if groq_state in {"configured", "connected", "healthy", "ok"} else "Live · limited"
-    with st.popover(overall, use_container_width=False):
+    with st.popover("Live" if overall == "Live" else "Live · limited", use_container_width=False):
         st.markdown("**Service connectivity**")
         st.markdown(f"- Groq: **{groq_state.title()}**")
         st.markdown(f"- Hindsight: **{hindsight_state.title()}**")
