@@ -1,7 +1,14 @@
 import httpx
 import pytest
 
-from frontend.services.api_client import APIError, HTTPAPIClient, build_api
+from frontend.services.api_client import APIError, HTTPAPIClient, _shared_http_client, build_api
+
+
+@pytest.fixture(autouse=True)
+def clear_shared_client_cache():
+    _shared_http_client.clear()
+    yield
+    _shared_http_client.clear()
 
 
 def test_build_api_uses_mock_mode():
@@ -99,3 +106,75 @@ def test_http_client_preserves_existing_incident_envelope(monkeypatch):
     monkeypatch.setattr(client, "_request", lambda *args, **kwargs: envelope)
 
     assert client.create_incident({}) == envelope
+
+
+
+def test_investigation_has_long_timeout_and_reads_stay_short():
+    client = HTTPAPIClient(timeout=6.5, investigate_timeout=20)
+    assert client.timeout == 6.5
+    assert client.investigate_timeout >= 75
+
+
+def test_post_requests_are_not_retried_after_timeout():
+    class FailingClient:
+        def __init__(self):
+            self.calls = 0
+
+        def request(self, *args, **kwargs):
+            self.calls += 1
+            raise httpx.TimeoutException("simulated timeout")
+
+    fake = FailingClient()
+    client = HTTPAPIClient(client=fake)
+    with pytest.raises(APIError) as caught:
+        client._request("POST", "/api/v1/incidents", json={"title": "test"})
+    assert caught.value.code == "BACKEND_TIMEOUT"
+    assert fake.calls == 1
+
+
+def test_get_requests_retry_transient_connection_errors():
+    class FakeResponse:
+        status_code = 200
+        content = b'{"items": []}'
+        is_error = False
+
+        def json(self):
+            return {"items": []}
+
+    class RetryingClient:
+        def __init__(self):
+            self.calls = 0
+
+        def request(self, *args, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                raise httpx.ConnectError("transient")
+            return FakeResponse()
+
+    fake = RetryingClient()
+    client = HTTPAPIClient(client=fake)
+    assert client.get_companies() == {"items": []}
+    assert fake.calls == 2
+
+
+def test_investigate_uses_its_dedicated_timeout():
+    class FakeResponse:
+        status_code = 200
+        content = b'{"incident_id":"i-1"}'
+        is_error = False
+
+        def json(self):
+            return {"incident_id": "i-1"}
+
+    class CapturingClient:
+        def __init__(self):
+            self.timeout = None
+
+        def request(self, method, path, **kwargs):
+            self.timeout = kwargs["timeout"]
+            return FakeResponse()
+
+    fake = CapturingClient()
+    client = HTTPAPIClient(client=fake, investigate_timeout=88)
+    client.investigate("i-1", {"memory_enabled": False})
+    assert fake.timeout == 88
