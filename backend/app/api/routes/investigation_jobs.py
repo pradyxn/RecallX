@@ -22,6 +22,7 @@ router = APIRouter()
 _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="recallx-investigation")
 _lock = threading.RLock()
 _jobs: dict[str, dict] = {}
+_MAX_RETAINED_JOBS = 200
 
 STAGE_PROGRESS = {
     "queued": 0,
@@ -133,6 +134,22 @@ def _run_job(
         )
 
 
+def _prune_completed_jobs() -> None:
+    """Bound in-memory polling history without evicting active work."""
+    with _lock:
+        terminal = sorted(
+            (
+                (job_id, job)
+                for job_id, job in _jobs.items()
+                if job.get("status") in {"complete", "failed", "cancelled"}
+            ),
+            key=lambda pair: pair[1].get("updated_at", ""),
+        )
+        excess = max(0, len(_jobs) - _MAX_RETAINED_JOBS + 1)
+        for job_id, _job in terminal[:excess]:
+            _jobs.pop(job_id, None)
+
+
 @router.post(
     "/incidents/{incident_id}/investigate/jobs",
     status_code=status.HTTP_202_ACCEPTED,
@@ -148,6 +165,7 @@ def start_investigation_job(
     except IncidentNotFoundError:
         raise HTTPException(status_code=404, detail="Incident not found.") from None
 
+    _prune_completed_jobs()
     job_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
     job = {
@@ -187,6 +205,9 @@ def cancel_investigation_job(job_id: str):
         if job is None:
             raise HTTPException(status_code=404, detail="Investigation job not found.")
         if job["status"] in {"complete", "failed", "cancelled"}:
+            return _public_job(job)
+        # Once ranking/persistence has started, cancellation is no longer safe.
+        if job.get("stage") == "ranking_hypotheses":
             return _public_job(job)
         job["cancel_requested"] = True
         job["status"] = "cancel_requested"
