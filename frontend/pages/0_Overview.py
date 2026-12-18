@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import datetime
+import os
+from pathlib import Path
+import subprocess
+import sys
 
 import streamlit as st
 
@@ -21,6 +25,54 @@ page_hero(
 
 api = get_api()
 company_id = st.session_state.get("workspace", "technova")
+
+demo_enabled = (
+    os.getenv("RECALLX_ENABLE_DEMO_SEED", "false").strip().lower() == "true"
+    and os.getenv("RECALLX_API_MODE", "mock").strip().lower() == "real"
+)
+if demo_enabled:
+    with st.expander("New workspace? Load the four synthetic scenarios", expanded=False):
+        st.caption(
+            "Available only as an explicit opt-in. The loader checks that BOTH "
+            "company workspaces are empty and creates incidents through the REST API. "
+            "It does not run AI investigations or retain memories."
+        )
+        if st.button("Load demo scenario", type="primary", key="rx_load_demo"):
+            script_path = Path(__file__).resolve().parents[2] / "scripts" / "seed_demo.py"
+            try:
+                with st.status("Loading synthetic incident records", expanded=True) as status:
+                    status.write("Checking both company workspaces for existing incidents.")
+                    completed = subprocess.run(
+                        [sys.executable, str(script_path), "--intake-only"],
+                        cwd=script_path.parents[1],
+                        capture_output=True,
+                        text=True,
+                        timeout=90,
+                        check=False,
+                    )
+                    if completed.returncode == 0:
+                        status.update(
+                            label="Four synthetic incidents loaded",
+                            state="complete",
+                            expanded=False,
+                        )
+                        st.success(
+                            "Four synthetic incidents are ready. AI investigations "
+                            "and Hindsight retention have not been run."
+                        )
+                        st.rerun()
+                    else:
+                        status.update(
+                            label="Demo data was not loaded",
+                            state="error",
+                            expanded=True,
+                        )
+                        explanation = (completed.stderr or completed.stdout or "").strip()
+                        st.error(explanation[-1200:] or "The demo loader refused the request.")
+            except subprocess.TimeoutExpired:
+                st.error("The demo loader timed out. Refresh incident history before retrying.")
+            except OSError:
+                st.error("The demo loader is unavailable in this deployment.")
 try:
     items = list_company_incidents(api, company_id, limit=100).get("items", [])
 except APIError:
