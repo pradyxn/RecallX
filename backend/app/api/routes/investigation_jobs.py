@@ -167,17 +167,6 @@ def start_investigation_job(
         raise HTTPException(status_code=404, detail="Incident not found.") from None
 
     _prune_completed_jobs()
-    with _lock:
-        active_count = sum(
-            1 for job in _jobs.values()
-            if job.get("status") in {"queued", "running", "cancel_requested"}
-        )
-        if active_count >= _MAX_ACTIVE_JOBS:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="RecallX is handling the maximum number of concurrent investigations. Retry shortly.",
-            )
-
     job_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
     job = {
@@ -194,6 +183,18 @@ def start_investigation_job(
         "updated_at": now,
     }
     with _lock:
+        active_count = sum(
+            1 for existing in _jobs.values()
+            if existing.get("status") in {"queued", "running", "cancel_requested"}
+        )
+        if active_count >= _MAX_ACTIVE_JOBS:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=(
+                    "RecallX is handling the maximum number of concurrent "
+                    "investigations. Retry shortly."
+                ),
+            )
         _jobs[job_id] = job
     _executor.submit(_run_job, job_id, incident_id, request, service)
     return _public_job(job)
