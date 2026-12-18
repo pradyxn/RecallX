@@ -67,18 +67,23 @@ def main() -> int:
 
     OUT.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
-    env.update({
+    backend_env = env.copy()
+    backend_env.update({
         "RECALLX_API_MODE": "mock",
+        "PYTHONUNBUFFERED": "1",
+    })
+    backend_env.pop("GROQ_API_KEY", None)
+    backend_env.pop("HINDSIGHT_API_KEY", None)
+    backend_env.pop("RECALLX_SHARED_ACCESS_TOKEN", None)
+    frontend_env = os.environ.copy()
+    frontend_env.update({
+        "RECALLX_API_MODE": "real",
         "FRONTEND_BACKEND_URL": "http://127.0.0.1:8000",
         "PYTHONUNBUFFERED": "1",
     })
-    env.pop("GROQ_API_KEY", None)
-    env.pop("HINDSIGHT_API_KEY", None)
-    env.pop("RECALLX_SHARED_ACCESS_TOKEN", None)
-    backend_env = env.copy()
-    backend_env["RECALLX_API_MODE"] = "mock"
-    frontend_env = env.copy()
-    frontend_env["RECALLX_API_MODE"] = "real"
+    frontend_env.pop("GROQ_API_KEY", None)
+    frontend_env.pop("HINDSIGHT_API_KEY", None)
+    frontend_env.pop("RECALLX_SHARED_ACCESS_TOKEN", None)
     backend = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "backend.app.main:app", "--host", "127.0.0.1", "--port", "8000"],
         cwd=ROOT, env=backend_env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
