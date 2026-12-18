@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 _CSS_PATH = ROOT / "frontend" / "assets" / "recallx.css"
 _FX_PATH = ROOT / "frontend" / "assets" / "fx" / "particles.js"
 _PALETTE_PATH = ROOT / "frontend" / "assets" / "fx" / "palette.js"
+_LANDING_FX_PATH = ROOT / "frontend" / "assets" / "fx" / "landing.js"
 
 PAGES = (
     ("Home", "app.py", "⌂"),
@@ -42,6 +43,12 @@ def _read_fx() -> str:
 
 
 @st.cache_resource(show_spinner=False)
+def _read_landing_fx() -> str:
+    """Read landing-only interactions once; the JS guards against reruns."""
+    return _LANDING_FX_PATH.read_text(encoding="utf-8") if _LANDING_FX_PATH.exists() else ""
+
+
+@st.cache_resource(show_spinner=False)
 def _read_palette() -> str:
     """Read the keyboard palette runtime once for the life of the process."""
     return _PALETTE_PATH.read_text(encoding="utf-8") if _PALETTE_PATH.exists() else ""
@@ -50,7 +57,7 @@ def _read_palette() -> str:
 def inject_assets() -> None:
     """Install shared styling and guarded browser interaction assets."""
     st.markdown(f"<style>{_read_css()}</style>", unsafe_allow_html=True)
-    for script in (_read_fx(), _read_palette()):
+    for script in (_read_fx(), _read_palette(), _read_landing_fx()):
         if script:
             st.html(f"<script>{script}</script>", unsafe_allow_javascript=True)
 
