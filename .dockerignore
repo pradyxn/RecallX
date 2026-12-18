@@ -18,6 +18,7 @@ data/*.db
 data/*.sqlite
 data/*.sqlite3
 *.log
+!data/demo_incidents/*.log
 node_modules
 .idea
 .vscode
