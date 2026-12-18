@@ -191,8 +191,13 @@ def _render_investigation_progress(job_id: str, job_incident_id: str) -> None:
                 )
             elif st.button("Cancel investigation", key=f"cancel_job_{job_id}"):
                 try:
-                    api.cancel_investigation_job(job_id)
-                    st.toast("Cancellation requested", icon="⏹")
+                    cancelled = api.cancel_investigation_job(job_id)
+                    if cancelled.get("status") == "cancel_requested":
+                        st.toast("Cancellation requested", icon="⏹")
+                    elif cancelled.get("status") in {"complete", "failed", "cancelled"}:
+                        st.info("This investigation has already finished.")
+                    else:
+                        st.info("Investigation is already saving its results; cancellation is no longer safe.")
                     st.rerun(scope="fragment")
                 except APIError:
                     st.error("The cancellation request could not be sent.")
