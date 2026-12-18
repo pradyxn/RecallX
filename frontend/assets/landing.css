@@ -40,3 +40,70 @@ section{padding:68px 0 0}h2{font-family:'Oxanium','Arial Narrow',sans-serif;font
 canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px}canvas.disc:nth-of-type(2){height:170px}
 @media(max-width:720px){.pin .step{font-size:9px;padding:8px 4px}.pin .step:before{display:none}.pin .floor{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pin .step:last-child{grid-column:span 2}.step-detail{padding:11px 13px}.workflow-actions{gap:7px}.workflow-actions .btn{font-size:10px;padding:0 11px}.disc{opacity:.5}}
 @media(prefers-reduced-motion: reduce){.pin{height:auto}.hold{position:static;height:auto}.pin .step{opacity:1}.disc,.run div{animation:none!important}.arc{animation:none!important}}
+
+
+/* RecallX 2026 visual repair layer */
+#recallx-landing-root, #recallx-landing-root section { background: transparent !important; }
+#recallx-landing-root { color: #e9f8e9; padding-bottom: 2rem; }
+#recallx-landing-root .hero {
+  max-width: 1120px; margin: 0 auto; padding: clamp(42px, 7vh, 82px) 22px 44px;
+  text-align: left; background: transparent !important;
+}
+#recallx-landing-root h1 {
+  max-width: 980px; font: 300 clamp(3rem, 7vw, 6.8rem)/.98 'Inter',sans-serif;
+  text-transform: none; letter-spacing: -.055em; color: #e9f8e9;
+}
+#recallx-landing-root h1 span { color: #a5ef66; }
+#recallx-landing-root .hero p { max-width: 62ch; margin: 24px 0 28px; color: #a4c4a8; }
+#recallx-landing-root .cta { justify-content: flex-start; }
+#recallx-landing-root .btn { min-height: 52px; font: 600 14px 'Inter',sans-serif; }
+#recallx-landing-root .btn.p {
+  background: linear-gradient(115deg,#efffed,#c8f5ac); color: #03140a;
+  border-color: rgba(220,255,210,.65); box-shadow: 0 8px 28px rgba(109,201,32,.16);
+}
+#recallx-landing-root .btn.p, #recallx-landing-root .btn.p * { color: #03140a !important; }
+#recallx-landing-root .btn:not(.p) { color:#e9f8e9; background:rgba(4,16,8,.72); border-color:rgba(143,181,150,.32); }
+#recallx-landing-root .btn:hover { transform: translateY(-2px); }
+#recallx-landing-root .btn:focus-visible, #recallx-landing-root button:focus-visible { outline:2px solid #a5ef66; outline-offset:3px; }
+#recallx-landing-root .stage { display:none !important; }
+#recallx-landing-root .run { margin:28px 0 18px; padding:22px 0; overflow:hidden; border-block:1px solid rgba(143,181,150,.12); }
+#recallx-landing-root .run div { color:#9bb89f; mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); }
+#recallx-landing-root .rx-product-moment { max-width:1120px; margin:24px auto 38px; padding:0 22px; }
+#recallx-landing-root .rx-product-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+#recallx-landing-root .rx-product-grid article, #recallx-landing-root .rx-principle-grid article {
+  min-width:0; padding:22px; border:1px solid rgba(143,181,150,.20); border-radius:18px;
+  background:linear-gradient(145deg,rgba(8,30,14,.76),rgba(3,15,7,.84));
+  box-shadow:inset 0 1px rgba(231,255,231,.06);
+}
+#recallx-landing-root .rx-product-kicker { display:block; margin-bottom:12px; color:#a5ef66; font:500 12px 'IBM Plex Mono',monospace; }
+#recallx-landing-root .rx-product-grid strong { display:block; color:#e9f8e9; font-size:17px; font-weight:500; }
+#recallx-landing-root .rx-product-grid p, #recallx-landing-root .rx-product-grid code { display:block; margin-top:12px; color:#a4c4a8; font:400 13px/1.6 'IBM Plex Mono',monospace; overflow-wrap:anywhere; }
+#recallx-landing-root section { max-width:1120px; margin:0 auto; padding:64px 22px 20px; }
+#recallx-landing-root h2 { color:#e9f8e9; text-transform:none; font:300 clamp(2rem,4vw,3.6rem)/1.08 'Inter',sans-serif; letter-spacing:-.04em; }
+#recallx-landing-root .floor { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+#recallx-landing-root .step { min-height:96px; border:1px solid rgba(143,181,150,.22); border-radius:16px; background:rgba(5,24,10,.78); color:#c2d8c4; font:500 13px 'Inter',sans-serif; }
+#recallx-landing-root .step.on { border-color:#6dc920; background:rgba(37,92,35,.5); color:#f0ffed; box-shadow:0 0 30px rgba(109,201,32,.12); }
+#recallx-landing-root .step-detail { margin-top:14px; border:1px solid rgba(143,181,150,.22); border-radius:16px; background:rgba(7,26,11,.84); padding:20px; }
+#recallx-landing-root .bento { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#recallx-landing-root .card { grid-column:span 1; background:rgba(7,26,11,.82); border-color:rgba(143,181,150,.20); }
+#recallx-landing-root .rx-principles { padding-top:54px; }
+#recallx-landing-root .rx-principle-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+#recallx-landing-root .rx-principle-grid h3 { color:#e9f8e9; font:500 19px 'Inter',sans-serif; }
+#recallx-landing-root .rx-principle-grid p { color:#a4c4a8; margin-top:10px; font-size:14px; }
+#recallx-landing-root .end { max-width:1120px; min-height:340px; margin:64px auto 28px; padding:80px 22px; border:1px solid rgba(143,181,150,.18); border-radius:26px; background:radial-gradient(ellipse at 50% 0%,rgba(109,201,32,.08),transparent 70%) !important; }
+#recallx-landing-root .end h2 { font-size:clamp(3rem,7vw,6rem); }
+#recallx-landing-root .end h2 span { color:#a5ef66 !important; }
+#recallx-landing-root .rx-footer { max-width:1120px; margin:40px auto 0; padding:28px 22px; border-top:1px solid rgba(143,181,150,.18); }
+#recallx-landing-root .rx-footer b { color:#e9f8e9; letter-spacing:.14em; }
+#recallx-landing-root .rx-footer b span { color:#6dc920; }
+#recallx-landing-root .rx-footer nav { display:flex; gap:18px; margin:12px 0; }
+#recallx-landing-root .rx-footer a { color:#c2d8c4; font-size:13px; }
+#recallx-landing-root .rx-footer p { color:#8fb596; font-size:12px; }
+[data-testid="stHeaderActionElements"], a.anchor { display:none !important; }
+@media(max-width:760px) {
+ #recallx-landing-root .hero { padding-top:38px; }
+ #recallx-landing-root .rx-product-grid, #recallx-landing-root .rx-principle-grid, #recallx-landing-root .bento { grid-template-columns:1fr; }
+ #recallx-landing-root .floor { grid-template-columns:1fr 1fr; }
+ #recallx-landing-root .end { min-height:300px; padding:48px 18px; }
+ #recallx-landing-root .rx-footer nav { flex-wrap:wrap; }
+}
