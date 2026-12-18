@@ -312,28 +312,41 @@ Relevant successful and unsuccessful outcomes are retained in Hindsight with con
 
 Returns the incident, analysis, recommendations, and feedback associated with it.
 
-### `GET /api/v1/companies/{company_id}/incidents?limit=50`
+### `GET /api/v1/companies/{company_id}/incidents`
 
-Returns incident history for the selected company. Each item includes the fields below:
+Returns one page of company-scoped history. All query parameters are optional:
+
+| Parameter | Meaning |
+|---|---|
+| `limit` | Page size, 1–100 (default 10) |
+| `offset` | Zero-based offset (default 0) |
+| `q` | Search title, service, or status (max 160 characters) |
+| `status` | `submitted`, `investigated`, `resolved`, or `unresolved` |
+| `severity` | `critical`, `high`, `medium`, or `low` |
+| `service` | Exact service-name filter |
+| `sort` | `newest` (default), `oldest`, or `severity` |
+
+The response includes the total number of matching records before pagination:
 
 ```json
 {
+  "total": 127,
   "items": [
     {
       "id": "UUID",
+      "company_id": "technova",
       "title": "Order service timeout",
       "service_name": "order-service",
-      "category": "database",
+      "environment": "production-simulated",
+      "created_at": "ISO-8601",
       "severity": "high",
-      "status": "resolved",
-      "root_cause_status": "confirmed",
-      "confirmed_root_cause": "Connection pool exhaustion",
-      "resolution": "Corrected pool configuration",
-      "created_at": "ISO-8601"
+      "status": "unresolved"
     }
   ]
 }
 ```
+
+The endpoint always filters by the path's approved company ID before applying caller-supplied filters.
 
 ### `GET /api/v1/memories/search?company_id=technova&q=database%20timeout&limit=5`
 
