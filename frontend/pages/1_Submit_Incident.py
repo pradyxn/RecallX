@@ -1,116 +1,185 @@
-"""Incident submission page."""
+"""Incident intake with same-company memory hints and clean submission feedback."""
 
-import os
+from __future__ import annotations
+
 import streamlit as st
 
 from frontend.components.theme import apply_theme, page_hero
-
+from frontend.components.ui import empty_state, glass_card
 from frontend.services.api_client import APIError, get_api
-from frontend.services.validation import MAX_UPLOAD_BYTES, decode_log_upload, validate_incident_fields
+from frontend.services.validation import (
+    MAX_UPLOAD_BYTES,
+    decode_log_upload,
+    validate_incident_fields,
+)
 
 st.set_page_config(page_title="Submit Incident | RecallX", page_icon="◈", layout="wide")
-
-apply_theme("Submit incident")
-page_hero("INCIDENT INTAKE", "Submit an incident.", "Capture the signal, sanitize sensitive details, and start an engineer-led investigation.")
-
-
-mode = os.getenv("RECALLX_API_MODE", "mock").lower()
-if mode == "mock":
-    st.warning("DEMO / MOCK DATA — submission, redaction preview, analysis, and memory are simulated.")
+apply_theme("Submit")
+page_hero(
+    "INCIDENT INTAKE",
+    "Bring the signal into focus.",
+    "Capture the affected service and sanitized evidence. Similar company history can surface before the investigation begins.",
+)
 
 api = get_api()
-
 try:
     companies = api.get_companies().get("items", [])
-except APIError as exc:
-    st.error(f"Could not load companies: {exc}")
+except APIError:
+    st.error("Company workspaces could not be loaded. Check the backend status and retry.")
     st.stop()
 
 company_options = {item["name"]: item["id"] for item in companies}
 if not company_options:
-    st.error("The backend returned no companies.")
+    empty_state("No workspaces configured", "Register an approved company in the backend before submitting an incident.")
     st.stop()
 
-input_source = st.radio("Incident input", ["Paste logs", "Upload .log / .txt"], horizontal=True)
-uploaded = st.file_uploader(
-    "Log file",
-    type=["log", "txt"],
-    disabled=input_source != "Upload .log / .txt",
-    help=f"UTF-8 text only. Maximum {MAX_UPLOAD_BYTES:,} bytes.",
+workspace_id = st.session_state.get("workspace")
+workspace_name = next(
+    (name for name, company_id in company_options.items() if company_id == workspace_id),
+    next(iter(company_options)),
 )
+left, right = st.columns([1.15, .85], gap="large")
 
-with st.form("incident_submission", clear_on_submit=False):
-    left, right = st.columns(2)
-    with left:
-        selected_name = st.selectbox("Company", list(company_options), index=list(company_options.values()).index(st.session_state["workspace"]) if st.session_state.get("workspace") in company_options.values() else 0, help="Each company uses a separate server-configured memory bank.")
+with left:
+    with glass_card():
+        st.markdown("### Incident details")
+        selected_name = st.selectbox(
+            "Company",
+            list(company_options),
+            index=list(company_options).index(workspace_name),
+        )
+        selected_company_id = company_options[selected_name]
         title = st.text_input("Incident title", placeholder="Order service database timeout")
-        service_name = st.text_input("Service name", placeholder="order-service")
-    with right:
+        service_name = st.text_input("Service", placeholder="order-service")
         environment = st.text_input("Environment", value="production-simulated")
+        input_source = st.radio(
+            "Evidence source",
+            ["Paste logs", "Upload .log / .txt"],
+            horizontal=True,
+        )
+        uploaded = st.file_uploader(
+            "Log file",
+            type=["log", "txt"],
+            disabled=input_source != "Upload .log / .txt",
+            help=f"UTF-8 text only · max {MAX_UPLOAD_BYTES:,} bytes",
+        )
+        manual_content = st.text_area(
+            "Incident logs / error context",
+            height=230,
+            placeholder="ERROR database connection timed out after 30000ms ...",
+            disabled=input_source != "Paste logs",
+        )
 
-    manual_content = st.text_area(
-        "Incident logs / error context",
-        height=240,
-        placeholder="2026-12-16T10:12:43Z ERROR database connection timeout ...",
-        disabled=input_source != "Paste logs",
-    )
-    submitted = st.form_submit_button("Submit incident", type="primary", use_container_width=True)
+with right:
+    st.markdown("### Seen before")
+    st.caption("Search only the selected company's memory bank. Results are leads, not proof.")
+    similar_query = " ".join(part.strip() for part in (title, service_name) if part.strip())
+    if st.button(
+        "Find similar past incidents",
+        use_container_width=True,
+        disabled=not bool(similar_query),
+    ):
+        try:
+            with st.spinner("Searching company-scoped history…"):
+                st.session_state["rx_similar_results"] = api.search_memories(
+                    selected_company_id,
+                    similar_query,
+                    limit=5,
+                )
+                st.session_state["rx_similar_company"] = selected_company_id
+        except APIError:
+            st.session_state.pop("rx_similar_results", None)
+            st.error("Past incident search is unavailable. You can still submit the incident.")
+    similar = st.session_state.get("rx_similar_results")
+    if similar and st.session_state.get("rx_similar_company") == selected_company_id:
+        items = similar.get("items", [])
+        if not items:
+            empty_state("No close matches returned", "This incident can still be submitted and investigated without historical context.")
+        for item in items:
+            with st.container(border=True):
+                st.markdown(f"**{item.get('summary', 'Historical incident')}**")
+                st.caption(
+                    f"{str(item.get('outcome') or 'unknown').replace('_', ' ').title()} · "
+                    f"Source {item.get('source_incident_id', 'not supplied')}"
+                )
+                st.write(item.get("relevance_reason", "Retrieved from this company's memory bank."))
+    else:
+        empty_state(
+            "No search run yet",
+            "Enter an incident title and service, then search for relevant verified history.",
+        )
+
+st.divider()
+submitted = st.button("Submit incident", type="primary", use_container_width=True)
 
 if submitted:
-    content = ""
-    source_type = "manual"
     try:
         if input_source == "Upload .log / .txt":
             if uploaded is None:
                 raise ValueError("Choose a .log or .txt file first.")
             raw_bytes = uploaded.getvalue()
             content = decode_log_upload(uploaded.name, raw_bytes)
-            source_type = "upload"
-            # Drop our local reference as soon as the decoded text is ready.
             del raw_bytes
+            source_type = "upload"
         else:
             content = manual_content
-        errors = validate_incident_fields(company_options[selected_name], title, service_name, environment, content)
+            source_type = "manual"
+
+        errors = validate_incident_fields(
+            selected_company_id,
+            title,
+            service_name,
+            environment,
+            content,
+        )
         if errors:
             for message in errors.values():
                 st.error(message)
-        else:
-            payload = {
-                "company_id": company_options[selected_name],
-                "title": title.strip(),
-                "service_name": service_name.strip(),
-                "environment": environment.strip(),
-                "source_type": source_type,
-                "content": content,
-            }
-            with st.spinner("Submitting incident and running the backend privacy scan…"):
-                result = api.create_incident(payload)
-            incident = result.get("incident", {})
-            st.session_state["current_incident_id"] = incident.get("id")
-            st.session_state["current_company_id"] = incident.get("company_id")
-            st.session_state.pop("current_investigation", None)
-            st.success("Incident submitted.")
-            st.subheader("Submission result")
-            metric1, metric2, metric3 = st.columns(3)
-            metric1.metric("Status", incident.get("status", "submitted").upper())
-            redaction = incident.get("redaction", {})
-            metric2.metric("Redactions", redaction.get("total_redactions", 0))
-            metric3.metric("Source", incident.get("source_type", source_type).upper())
-            st.code(incident.get("id", "—"), language=None)
-            st.caption(f"Company: {selected_name} · Service: {incident.get('service_name', service_name)} · Environment: {incident.get('environment', environment)}")
-            by_type = redaction.get("by_type", {})
-            if by_type:
-                st.write("**Redactions by type**")
-                st.json(by_type)
-            else:
-                st.caption("No matching patterns were found by the configured scanner.")
-            st.write("**Sanitized preview returned by FastAPI**")
-            st.code(incident.get("sanitized_preview", "No preview returned."), language="text")
-            st.info("The original content is not shown again here. The backend is responsible for ensuring only sanitized content is persisted or sent to AI and memory services.")
-            st.page_link("pages/2_AI_Investigation.py", label="Continue to AI Investigation", icon="🔎")
-            # Avoid retaining a second application-level copy of the entered log text.
-            content = ""
+            st.stop()
+
+        payload = {
+            "company_id": selected_company_id,
+            "title": title.strip(),
+            "service_name": service_name.strip(),
+            "environment": environment.strip(),
+            "source_type": source_type,
+            "content": content,
+        }
+        with st.status("Submitting sanitized incident evidence…", expanded=True) as status:
+            status.write("FastAPI is validating and scanning the evidence.")
+            result = api.create_incident(payload)
+            status.update(label="Incident saved", state="complete", expanded=False)
+
+        incident = result.get("incident", {})
+        incident_id = incident.get("id")
+        if not incident_id:
+            raise APIError("The API did not return an incident identifier.", 502, "INVALID_UPSTREAM_RESPONSE")
+        st.session_state["current_incident_id"] = incident_id
+        st.session_state["current_company_id"] = incident.get("company_id", selected_company_id)
+        st.session_state.pop("current_investigation", None)
+        st.session_state["rx_recent_incident"] = incident
+        st.success("Incident submitted · sanitized evidence saved.")
+        with st.container(border=True):
+            info, redaction, source = st.columns(3)
+            info.metric("Status", str(incident.get("status", "submitted")).upper())
+            redaction.metric("Redactions", (incident.get("redaction") or {}).get("total_redactions", 0))
+            source.metric("Source", str(incident.get("source_type", source_type)).upper())
+            st.caption(
+                f"{selected_name} · {incident.get('service_name', service_name)} · "
+                f"{incident.get('created_at', '')}"
+            )
+            with st.expander("Sanitized record details"):
+                st.code(incident_id, language=None)
+                by_type = (incident.get("redaction") or {}).get("by_type", {})
+                if by_type:
+                    st.write("Redactions by type")
+                    st.write(" · ".join(f"{kind}: {count}" for kind, count in by_type.items()))
+                preview = incident.get("sanitized_preview")
+                if preview:
+                    st.code(preview, language="text")
+        if st.button("Investigate now →", type="primary", use_container_width=True):
+            st.switch_page("pages/2_AI_Investigation.py")
     except ValueError as exc:
         st.error(str(exc))
-    except APIError as exc:
-        st.error(f"Submission failed ({exc.code}): {exc}")
+    except APIError:
+        st.error("The incident could not be submitted. Check the system status and retry.")
