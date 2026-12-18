@@ -213,11 +213,30 @@ class HTTPAPIClient:
     def get_incident(self, incident_id: str) -> dict:
         return self._request("GET", f"/api/v1/incidents/{incident_id}")
 
-    def list_incidents(self, company_id: str, limit: int = 50) -> dict:
+    def list_incidents(
+        self,
+        company_id: str,
+        limit: int = 10,
+        offset: int = 0,
+        q: str = "",
+        status: str | None = None,
+        severity: str | None = None,
+        service: str | None = None,
+        sort: str = "newest",
+    ) -> dict:
+        params = {
+            "limit": limit,
+            "offset": offset,
+            "q": q,
+            "status": status,
+            "severity": severity,
+            "service": service,
+            "sort": sort,
+        }
         return self._request(
             "GET",
             f"/api/v1/companies/{company_id}/incidents",
-            params={"limit": limit},
+            params=params,
         )
 
     def search_memories(self, company_id: str, q: str, limit: int = 5) -> dict:
@@ -279,27 +298,62 @@ def get_incidents_cached(
     mode: str,
     base_url: str,
     company_id: str,
-    limit: int = 100,
+    limit: int = 10,
+    offset: int = 0,
+    q: str = "",
+    status: str | None = None,
+    severity: str | None = None,
+    service: str | None = None,
+    sort: str = "newest",
     access_token: str = "",
 ) -> dict[str, Any]:
-    """Cache live incident lists briefly; company ID is part of the cache key."""
+    """Cache one company-scoped, filtered history page for eight seconds."""
     return HTTPAPIClient(
         base_url=base_url,
         access_token=access_token,
-    ).list_incidents(company_id, limit=limit)
+    ).list_incidents(
+        company_id,
+        limit=limit,
+        offset=offset,
+        q=q,
+        status=status,
+        severity=severity,
+        service=service,
+        sort=sort,
+    )
 
 
-def list_company_incidents(api, company_id: str, limit: int = 100) -> dict:
-    """Read mock session state directly and cache only live REST reads."""
+def list_company_incidents(
+    api,
+    company_id: str,
+    limit: int = 10,
+    offset: int = 0,
+    q: str = "",
+    status: str | None = None,
+    severity: str | None = None,
+    service: str | None = None,
+    sort: str = "newest",
+) -> dict:
+    """Read mock state directly and cache live paginated REST reads."""
+    query = {
+        "limit": limit,
+        "offset": offset,
+        "q": q,
+        "status": status,
+        "severity": severity,
+        "service": service,
+        "sort": sort,
+    }
     if getattr(api, "mode", "mock") == "mock":
-        return api.list_incidents(company_id, limit=limit)
+        return api.list_incidents(company_id, **query)
     return get_incidents_cached(
         "real",
         os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/"),
         company_id,
-        limit,
-        os.getenv("RECALLX_SHARED_ACCESS_TOKEN", ""),
+        **query,
+        access_token=os.getenv("RECALLX_SHARED_ACCESS_TOKEN", ""),
     )
+
 
 @st.cache_data(ttl=15, show_spinner=False)
 def get_health_cached(
