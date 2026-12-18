@@ -86,16 +86,20 @@ def test_landing_and_workspace_use_green_design_tokens():
     assert "#67e8f9" not in THEME_SOURCE
 
 
-def test_landing_motion_is_animated_and_independent():
+def test_landing_motion_uses_shared_ambient_core_and_scroll_reveals():
+    particle_source = (ASSETS / "fx" / "particles.js").read_text(encoding="utf-8")
     assert "window.requestAnimationFrame(renderFrame)" in LANDING_SOURCE
     assert "star.vx * delta" in LANDING_SOURCE
     assert "star.vy * delta" in LANDING_SOURCE
-    assert "star.pulse" in LANDING_SOURCE
-    assert "speedX: 0.24" in LANDING_SOURCE
-    assert "speedX: -0.18" in LANDING_SOURCE
-    assert "speedX: 0.12" in LANDING_SOURCE
-    assert "halo-orbit" in LANDING_SOURCE
-    assert "halo-breathe" in LANDING_SOURCE
+    assert "IntersectionObserver" in LANDING_SOURCE
+    assert "uMouse" in particle_source
+    assert "aTarget" in particle_source
+    assert "ShaderMaterial" in particle_source
+    assert "THREE.Points" in particle_source
+    assert "normalize(p.xy - uMouse.xy" in particle_source
+    assert "window.__rxFx" in particle_source
+    assert "drawTorus" not in LANDING_SOURCE
+    assert "modelConfigs" not in LANDING_SOURCE
 
 
 def test_workflow_uses_inter_oxanium_and_plex_mono_typography():
