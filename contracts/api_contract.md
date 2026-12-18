@@ -374,7 +374,8 @@ Expected HTTP status codes:
 
 | Status | Code |
 |---|---|
-| 400 | `INVALID_REQUEST` |\n| 401 | `HTTP_ERROR` (shared token missing or invalid) |
+| 400 | `INVALID_REQUEST` |
+| 401 | `HTTP_ERROR` (shared token missing or invalid) |
 | 404 | `NOT_FOUND` |
 | 413 | `CONTENT_TOO_LARGE` |
 | 422 | `VALIDATION_ERROR` |
