@@ -16,6 +16,22 @@
   }, { threshold: 0.12 });
   root.querySelectorAll('.reveal').forEach(element => observer.observe(element));
 
+  const onPointerMove = event => {
+    if (reduceMotion || event.pointerType === 'touch') return;
+    root.classList.add('rx-pointer-active');
+    root.style.setProperty('--rx-pointer-x', event.clientX + 'px');
+    root.style.setProperty('--rx-pointer-y', event.clientY + 'px');
+  };
+  const onPointerLeave = () => {
+    root.classList.remove('rx-pointer-active');
+    root.style.removeProperty('--rx-pointer-x');
+    root.style.removeProperty('--rx-pointer-y');
+  };
+  if (!reduceMotion) {
+    root.addEventListener('pointermove', onPointerMove, { passive: true });
+    root.addEventListener('pointerleave', onPointerLeave, { passive: true });
+  }
+
   if (!reduceMotion && stage) {
     stage.addEventListener('pointermove', event => {
       const rect = stage.getBoundingClientRect();
@@ -38,13 +54,16 @@
   }
 
   const starCanvas = root.querySelector('#dust');
-  const starContext = starCanvas.getContext('2d', { alpha: true });
+  const starContext = starCanvas && typeof starCanvas.getContext === 'function'
+    ? starCanvas.getContext('2d', { alpha: true })
+    : null;
   const stars = [];
   let viewportWidth = 1;
   let viewportHeight = 1;
   let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
 
   function resizeStars() {
+    if (!starCanvas || !starContext) return;
     const oldWidth = viewportWidth;
     const oldHeight = viewportHeight;
     viewportWidth = Math.max(1, window.innerWidth);
@@ -73,6 +92,7 @@
   }
 
   function updateStars(delta, time) {
+    if (!starContext) return;
     starContext.clearRect(0, 0, viewportWidth, viewportHeight);
     stars.forEach(star => {
       star.x += star.vx * delta;
@@ -114,6 +134,7 @@
   }
 
   function startAnimation() {
+    if (!starContext) return;
     if (reduceMotion) {
       updateStars(0, 0);
       return;
@@ -150,6 +171,8 @@
     stopAnimation();
     observer.disconnect();
     removalObserver.disconnect();
+    root.removeEventListener('pointermove', onPointerMove);
+    root.removeEventListener('pointerleave', onPointerLeave);
     window.removeEventListener('resize', onResize);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     if (window.__rxLandingRoot === root) window.__rxLandingRoot = null;

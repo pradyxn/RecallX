@@ -26,12 +26,20 @@ VIEWPORTS = {
     "1024x768": (1024, 768),
     "390x844": (390, 844),
 }
+BASE_URL = "http://127.0.0.1:8501"
 PAGES = {
-    "landing": "http://127.0.0.1:8501/",
-    "overview": "http://127.0.0.1:8501/0_Overview",
-    "submit": "http://127.0.0.1:8501/1_Submit_Incident",
-    "investigation": "http://127.0.0.1:8501/2_AI_Investigation",
-    "memory": "http://127.0.0.1:8501/3_Memory_Explorer",
+    "landing": f"{BASE_URL}/",
+    "overview": f"{BASE_URL}/?rx_page=overview",
+    "submit": f"{BASE_URL}/?rx_page=submit",
+    "investigation": f"{BASE_URL}/?rx_page=investigation",
+    "memory": f"{BASE_URL}/?rx_page=memory",
+}
+EXPECTED_HEADINGS = {
+    "landing": "Every incident leaves",
+    "overview": "Know what needs attention.",
+    "submit": "Bring the signal into focus.",
+    "investigation": "Investigate with context.",
+    "memory": "Find what your teams have learned.",
 }
 
 
@@ -90,6 +98,7 @@ def main() -> int:
     )
     frontend = None
     errors: list[dict[str, str]] = []
+    warnings: list[dict[str, str]] = []
     captured: list[str] = []
     try:
         time.sleep(1)
@@ -108,12 +117,41 @@ def main() -> int:
                 for page_name, url in PAGES.items():
                     page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
                     def collect_console(message, vn=viewport_name, pn=page_name):
-                        if message.type in {"error", "warning"}:
-                            errors.append({"viewport": vn, "page": pn, "type": message.type, "text": message.text})
+                        entry = {"viewport": vn, "page": pn, "type": message.type, "text": message.text}
+                        if message.type == "error":
+                            errors.append(entry)
+                        elif message.type == "warning":
+                            warnings.append(entry)
                     page.on("console", collect_console)
                     page.on("pageerror", lambda error, vn=viewport_name, pn=page_name:
                             errors.append({"viewport": vn, "page": pn, "type": "pageerror", "text": str(error)}))
                     page.goto(url, wait_until="domcontentloaded", timeout=45000)
+                    expected_heading = EXPECTED_HEADINGS[page_name]
+                    heading = page.locator("h1").first
+                    try:
+                        heading.wait_for(state="visible", timeout=15000)
+                        actual_heading = heading.inner_text()
+                        if expected_heading.casefold() not in actual_heading.casefold():
+                            errors.append({
+                                "viewport": viewport_name,
+                                "page": page_name,
+                                "type": "route-render-mismatch",
+                                "text": f"Expected heading containing {expected_heading!r}; got {actual_heading!r}",
+                            })
+                    except Exception as exc:
+                        errors.append({
+                            "viewport": viewport_name,
+                            "page": page_name,
+                            "type": "route-render-timeout",
+                            "text": str(exc),
+                        })
+                    if page.get_by_text("Page not found", exact=False).count():
+                        errors.append({
+                            "viewport": viewport_name,
+                            "page": page_name,
+                            "type": "streamlit-page-not-found",
+                            "text": "Streamlit displayed its Page not found fallback.",
+                        })
                     page.wait_for_timeout(1800)
                     if page_name == "landing":
                         page.evaluate("window.scrollTo(0, 0)")
@@ -134,6 +172,7 @@ def main() -> int:
         audit = {
             "captured": captured,
             "console_errors": errors,
+            "console_warnings": warnings,
             "viewport_count": len(VIEWPORTS),
             "page_count": len(PAGES),
             "screenshot_count": len(captured),

@@ -174,3 +174,43 @@ def test_workspace_pages_share_compact_inner_page_hero():
     assert ".rx-eyebrow { display: none; }" in THEME_SOURCE
     assert "1560px" in THEME_SOURCE
     assert "stHeader" in THEME_SOURCE
+
+
+
+def test_landing_navigation_is_at_the_top_and_not_duplicated_in_the_footer():
+    nav_at = LANDING_SOURCE.index('<nav aria-label="Page navigation">')
+    hero_at = LANDING_SOURCE.index('<header class="hero wrap" id="top">')
+    footer_at = LANDING_SOURCE.index('<footer class="rx-footer">')
+    assert nav_at < hero_at < footer_at
+    assert '<nav aria-label="Footer">' not in LANDING_SOURCE
+    assert 'id="dust"' in LANDING_SOURCE
+
+
+def test_workspace_dock_uses_the_app_route_bridge_not_script_file_urls():
+    assert 'href="/?rx_page={escape(route)}"' in PAGE_THEME_SOURCE
+    assert 'href="/{target}"' not in PAGE_THEME_SOURCE
+    for route in ("overview", "submit", "investigation", "memory"):
+        assert f'/?rx_page={route}' in LANDING_SOURCE
+
+
+def test_landing_starfield_runtime_is_included_and_canvas_is_guarded():
+    fragment = _landing_fragment()
+    assert '<canvas id="dust"' in fragment
+    assert '<script>' in fragment
+    assert "typeof starCanvas.getContext === 'function'" in LANDING_SOURCE
+    assert "if (!starContext) return;" in LANDING_SOURCE
+
+
+def test_shared_workspace_dock_is_sticky_at_the_top():
+    assert "position: sticky !important; top: 8px !important" in THEME_SOURCE
+    assert "bottom: max(12px, env(safe-area-inset-bottom))" not in THEME_SOURCE
+
+
+def test_screenshot_runner_uses_registered_route_bridge_and_checks_page_identity():
+    runner = (ROOT / "scripts" / "screenshot_pages.py").read_text(encoding="utf-8")
+    assert '"/?rx_page=overview"' in runner
+    assert '"/?rx_page=submit"' in runner
+    assert '"/?rx_page=investigation"' in runner
+    assert '"/?rx_page=memory"' in runner
+    assert "EXPECTED_HEADINGS" in runner
+    assert "route-render-mismatch" in runner

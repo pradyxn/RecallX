@@ -230,14 +230,14 @@ a:hover { color: var(--rx-accent) !important; }
 }
 
 .st-key-rxdock {
-  position: fixed !important; z-index: 9998 !important;
-  bottom: max(12px, env(safe-area-inset-bottom)) !important;
-  left: 50% !important; width: min(690px, calc(100vw - 28px)) !important;
-  max-width: 690px !important; transform: translateX(-50%) !important;
+  position: sticky !important; top: 8px !important; bottom: auto !important;
+  z-index: 9998 !important; left: auto !important;
+  width: min(690px, calc(100vw - 28px)) !important; max-width: 690px !important;
+  margin: 0 auto 18px !important; transform: none !important;
   padding: 7px 9px !important; border: 1px solid rgba(143,181,150,.34) !important;
-  border-radius: 999px !important; background: rgba(4,16,8,.78) !important;
+  border-radius: 999px !important; background: rgba(4,16,8,.90) !important;
   backdrop-filter: blur(18px) saturate(140%) !important;
-  box-shadow: 0 15px 55px rgba(0,0,0,.5), inset 0 1px rgba(230,255,230,.12) !important;
+  box-shadow: 0 15px 55px rgba(0,0,0,.32), inset 0 1px rgba(230,255,230,.12) !important;
 }
 .st-key-rxdock [data-testid="stHorizontalBlock"] { gap: 3px; align-items: center; }
 .st-key-rxdock [data-testid="column"] { min-width: 0 !important; }
@@ -422,7 +422,7 @@ hr { border-color: rgba(120,255,140,.12) !important; }
 @media (max-width: 760px) {
   [data-testid="stMainBlockContainer"] {
     width: calc(100% - 14px) !important;
-    margin: 7px auto 86px !important;
+    margin: 7px auto 20px !important;
     padding: 16px 13px 3.2rem !important;
     border-radius: 19px;
   }
@@ -431,7 +431,7 @@ hr { border-color: rgba(120,255,140,.12) !important; }
   .rx-page-hero { padding: 28px 0 20px; }
   .rx-page-hero h1 { font-size: clamp(2.25rem, 11vw, 3.8rem) !important; }
   .rx-page-hero p { font-size: .86rem; }
-  .st-key-rxdock { bottom: max(8px, env(safe-area-inset-bottom)) !important; padding: 5px !important; }
+  .st-key-rxdock { top: 6px !important; bottom: auto !important; margin-bottom: 14px !important; padding: 5px !important; }
   .st-key-rxdock [data-testid="stPageLink"] a, .rx-dock-active {
     min-height: 40px; padding: 0 4px; font-size: .62rem;
   }
@@ -532,7 +532,7 @@ hr { border-color: rgba(120,255,140,.12) !important; }
 }
 
 
-/* One document scroll surface; no content may sit beneath the fixed dock. */
+/* One document scroll surface; the shared dock remains sticky in normal flow. */
 html, body { overflow-y: visible !important; scrollbar-width: thin; scrollbar-color: #376b2d transparent; }
 [data-testid="stMain"], [data-testid="stAppViewContainer"], [data-testid="stMainBlockContainer"] { overflow-y: visible !important; }
 [data-testid="stHeaderActionElements"], a.anchor, [data-testid="stHeaderActionElements"] a { display: none !important; }
@@ -544,7 +544,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 
  .st-key-rxdock { width: calc(100vw - 12px) !important; padding: 5px !important; }
  .st-key-rxdock [data-testid="stPageLink"] a, .st-key-rxdock .rx-dock-link, .st-key-rxdock .rx-dock-active { min-height: 48px !important; height: 48px; padding: 0 2px; font-size: .62rem; gap: 3px; }
  .st-key-rxdock [data-testid="stHorizontalBlock"] { gap: 0 !important; }
- [data-testid="stMainBlockContainer"] { padding-bottom: calc(118px + env(safe-area-inset-bottom)) !important; }
+ [data-testid="stMainBlockContainer"] { padding-bottom: 2.5rem !important; }
  .st-key-rx-topbar [data-testid="stHorizontalBlock"] { gap: 6px; }
  .st-key-rx-topbar [data-testid="stColumn"]:nth-child(2) { display: none; }
 }

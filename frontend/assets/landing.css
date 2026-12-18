@@ -107,3 +107,20 @@ canvas.disc{background:none;border:0;box-shadow:none;animation:none;height:230px
  #recallx-landing-root .end { min-height:300px; padding:48px 18px; }
  #recallx-landing-root .rx-footer nav { flex-wrap:wrap; }
 }
+
+
+/* Pointer-following ambient light; it never intercepts interaction. */
+#recallx-landing-root::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .12;
+  background: radial-gradient(460px circle at var(--rx-pointer-x, 50vw) var(--rx-pointer-y, 28vh), rgba(109,201,32,.18), transparent 72%);
+  transition: opacity .22s ease;
+}
+#recallx-landing-root.rx-pointer-active::before { opacity: .78; }
+@media (prefers-reduced-motion: reduce) {
+  #recallx-landing-root::before { opacity: 0 !important; transition: none !important; }
+}

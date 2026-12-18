@@ -19,11 +19,10 @@ _PALETTE_PATH = ROOT / "frontend" / "assets" / "fx" / "palette.js"
 _LANDING_FX_PATH = ROOT / "frontend" / "assets" / "fx" / "landing.js"
 
 PAGES = (
-    ("Home", "app.py", "M0 3h20M3 3v18h18V3"),
-    ("Overview", "pages/0_Overview.py", "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"),
-    ("Submit", "pages/1_Submit_Incident.py", "M12 5v14M5 12h14"),
-    ("Investigate", "pages/2_AI_Investigation.py", "M3 12h4l3-8 4 16 3-8h4"),
-    ("Memory", "pages/3_Memory_Explorer.py", "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"),
+    ("Overview", "overview", "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"),
+    ("Submit", "submit", "M12 5v14M5 12h14"),
+    ("Investigate", "investigation", "M3 12h4l3-8 4 16 3-8h4"),
+    ("Memory", "memory", "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"),
 )
 
 
@@ -110,7 +109,7 @@ def _svg_icon(path_data: str) -> str:
 def _render_dock(active_page: str) -> None:
     with st.container(key="rxdock"):
         columns = st.columns([1, 1, 1, 1, 1], gap="small")
-        for column, (label, target, icon_path) in zip(columns, PAGES):
+        for column, (label, route, icon_path) in zip(columns, PAGES):
             with column:
                 if label.lower() == active_page.lower():
                     st.markdown(
@@ -120,7 +119,7 @@ def _render_dock(active_page: str) -> None:
                     )
                 else:
                     st.markdown(
-                        f'<a class="rx-dock-link" href="/{target}" target="_self">'
+                        f'<a class="rx-dock-link" href="/?rx_page={escape(route)}" target="_self">'
                         f'{_svg_icon(icon_path)}<span>{escape(label)}</span></a>',
                         unsafe_allow_html=True,
                     )
