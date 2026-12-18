@@ -99,7 +99,7 @@ After reviewing a recommendation, the engineer records one of five outcomes:
 
 Feedback is written to SQLite before the service attempts Hindsight retention. A Hindsight retention failure does not erase the application's saved feedback. Retained outcomes include incident and service context so that a failed attempt is not treated as a universal rule.
 
-**Privacy limitation to address:** incident content is scanned before persistence and external provider calls, but the current feedback-retention path also includes engineer-entered free-text fields (`reason`, `confirmed_root_cause`, `resolution`, and `modified_recommendation`). Those fields need a Privacy Guard pass before they are sent to Hindsight. Do not enter credentials, tokens, personal data, or production secrets in feedback until this additional sanitization is implemented. Regex scanning is a basic detection layer and cannot guarantee discovery of every secret format.
+**Feedback privacy:** the backend Privacy Guard sanitizes `reason`, `confirmed_root_cause`, `resolution`, and `modified_recommendation` before feedback is persisted to SQLite or retained in Hindsight. Scanning fails closed: if it errors or returns invalid redaction metadata, feedback is not stored and Hindsight is not called. Regex scanning is a basic detection layer and cannot guarantee discovery of every secret format.
 
 ## Technology stack
 
@@ -159,9 +159,9 @@ The Streamlit process uses:
 | Variable | Purpose |
 |---|---|
 | `FRONTEND_BACKEND_URL` | FastAPI base URL |
-| `RECALLX_API_MODE` | Frontend mode: `mock` or `real` |
+| `RECALLX_API_MODE` | Frontend mode: `mock` or `real` |\n| `RECALLX_SHARED_ACCESS_TOKEN` | Optional shared access token sent as `X-RecallX-Token`; use the same value in the backend and frontend environments. Leave unset to keep local API authentication disabled. |
 
-The backend's `RECALLX_API_MODE` accepts `mock` or `live`. These are process-specific settings: run the backend and frontend in separate terminals. Keep Groq/Hindsight credentials and bank IDs in the backend environment only. Do not load the root `.env` into the Streamlit process.
+The backend's `RECALLX_API_MODE` accepts `mock` or `live`. These are process-specific settings: run the backend and frontend in separate terminals. Keep Groq/Hindsight credentials and bank IDs in the backend environment only. The frontend may receive only the optional shared API access token; it must never receive provider credentials or bank IDs. Do not load the root `.env` into the Streamlit process.
 
 ## Run RecallX
 
@@ -212,7 +212,7 @@ RECALLX_API_MODE=mock streamlit run frontend/app.py
 
 Mock mode simulates submission, investigation, company-scoped memory, feedback, and Memory Explorer state in the Streamlit session. It is labelled as mock/demo data. Mock results are not Groq output or actual Hindsight retrieval/retention, and in-memory mock state resets when the session or process is recreated.
 
-## Synthetic demonstration workflow
+## Local development and container deployment\n\nRun both services with the development launcher:\n\n```bash\nmake dev\n```\n\nThe launcher starts FastAPI and Streamlit as separate processes. For a containerized setup, configure a backend-only `.env.backend` file and a frontend-only `.env.frontend` file, then run:\n\n```bash\ndocker compose up --build\n```\n\nThe frontend container receives `FRONTEND_BACKEND_URL`, `RECALLX_API_MODE=real`, and optionally `RECALLX_SHARED_ACCESS_TOKEN`. The backend container receives Groq/Hindsight credentials, bank IDs, database path, and the same optional shared token. SQLite data is stored in the named Docker volume.\n\nThe investigation-job polling store is process-local; active job IDs are lost if the FastAPI container restarts. SQLite incident and feedback records remain persistent. Use a shared job store before running multiple backend replicas.\n\n## Synthetic demonstration workflow
 
 Canonical fixtures are stored in [`data/demo_incidents/`](data/demo_incidents/):
 
@@ -278,7 +278,7 @@ Use `--non-interactive` to skip manual prompts; root-cause accuracy and time-to-
 - Require engineer verification before marking a root cause or resolution confirmed.
 - RecallX does not execute recommendations or modify production systems.
 - Privacy Guard is regex-based and cannot guarantee detection of every secret format.
-- Sanitize engineer-entered feedback fields before retaining them in Hindsight; this is an outstanding security hardening item.
+- Feedback free-text fields are scanned before SQLite persistence and Hindsight retention; a scan failure prevents the save.
 
 ## Contributing
 
