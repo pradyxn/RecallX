@@ -27,7 +27,7 @@ class APIError(RuntimeError):
 
 
 @st.cache_resource(show_spinner=False, max_entries=8)
-def _shared_http_client(base_url: str, timeout: float) -> httpx.Client:
+def _shared_http_client(base_url: str, timeout: float, access_token: str = "") -> httpx.Client:
     """Keep one bounded, connection-pooled HTTP client per process/config."""
     return httpx.Client(
         base_url=base_url,
@@ -37,7 +37,7 @@ def _shared_http_client(base_url: str, timeout: float) -> httpx.Client:
             max_keepalive_connections=16,
             keepalive_expiry=30.0,
         ),
-        headers={"Accept": "application/json"},
+        headers={**{"Accept": "application/json"}, **({"X-RecallX-Token": access_token} if access_token else {})},
     )
 
 
@@ -75,7 +75,7 @@ class HTTPAPIClient:
             if path.endswith("/investigate")
             else self.timeout
         )
-        client = self._client or _shared_http_client(self.base_url, self.timeout)
+        client = self._client or _shared_http_client(self.base_url, self.timeout, self.access_token)
         attempts = 3 if method == "GET" else 1
         response = None
 
@@ -220,13 +220,13 @@ def get_api():
 
 
 @st.cache_data(ttl=60, show_spinner=False)
-def get_companies_cached(mode: str, base_url: str) -> list[dict[str, Any]]:
+def get_companies_cached(mode: str, base_url: str, access_token: str = "") -> list[dict[str, Any]]:
     """Cache company metadata across page reruns; this is not user data."""
-    result = build_api(mode=mode, base_url=base_url).get_companies()
+    result = HTTPAPIClient(base_url=base_url, access_token=access_token).get_companies() if mode == "real" else build_api(mode=mode, base_url=base_url).get_companies()
     return result.get("items", [])
 
 
 @st.cache_data(ttl=15, show_spinner=False)
-def get_health_cached(mode: str, base_url: str) -> dict[str, Any]:
+def get_health_cached(mode: str, base_url: str, access_token: str = "") -> dict[str, Any]:
     """Cache lightweight service health to avoid a request on every rerun."""
-    return build_api(mode=mode, base_url=base_url).health()
+    if mode == "real":\n        return HTTPAPIClient(base_url=base_url, access_token=access_token).health()\n    return build_api(mode=mode, base_url=base_url).health()
