@@ -242,7 +242,15 @@ a:hover { color: var(--rx-accent) !important; }
 .st-key-rxdock [data-testid="stHorizontalBlock"] { gap: 3px; align-items: center; }
 .st-key-rxdock [data-testid="column"] { min-width: 0 !important; }
 .st-key-rxdock [data-testid="stPageLink"] { width: 100%; }
-.st-key-rxdock [data-testid="stPageLink"] a {
+.st-key-rxdock .rx-dock-link {
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  min-height:44px; width:100%; padding:0 5px; border:1px solid transparent;
+  border-radius:999px; color:var(--rx-muted) !important; font:500 .72rem var(--rx-body);
+  white-space:nowrap; text-decoration:none; transition:background var(--rx-medium) var(--rx-ease),color var(--rx-medium) var(--rx-ease),transform var(--rx-medium) var(--rx-ease);
+}
+.st-key-rxdock .rx-dock-link svg { width:18px; height:18px; flex:0 0 18px; color:var(--rx-accent); }
+.st-key-rxdock .rx-dock-link:hover { background:rgba(109,201,32,.10); color:var(--rx-ink) !important; transform:translateY(-2px); }
+.st-key-rxdock [data-testid="stPageLink"] a, .st-key-rxdock .rx-dock-link {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -255,7 +263,7 @@ a:hover { color: var(--rx-accent) !important; }
   white-space: nowrap;
   transition: background var(--rx-medium) var(--rx-ease), color var(--rx-medium) var(--rx-ease), transform var(--rx-medium) var(--rx-ease);
 }
-.st-key-rxdock [data-testid="stPageLink"] a:hover {
+.st-key-rxdock [data-testid="stPageLink"] a:hover, .st-key-rxdock .rx-dock-link:hover {
   color: var(--rx-ink) !important;
   background: rgba(109, 201, 32, .10);
   transform: translateY(-2px);
@@ -534,7 +542,7 @@ html, body { overflow-y: auto !important; scrollbar-width: thin; scrollbar-color
 button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 2px solid #a5ef66 !important; outline-offset: 3px; }
 @media (max-width: 640px) {
  .st-key-rxdock { width: calc(100vw - 12px) !important; padding: 5px !important; }
- .st-key-rxdock [data-testid="stPageLink"] a, .st-key-rxdock .rx-dock-active { min-height: 48px !important; height: 48px; padding: 0 2px; font-size: .62rem; gap: 3px; }
+ .st-key-rxdock [data-testid="stPageLink"] a, .st-key-rxdock .rx-dock-link, .st-key-rxdock .rx-dock-active { min-height: 48px !important; height: 48px; padding: 0 2px; font-size: .62rem; gap: 3px; }
  .st-key-rxdock [data-testid="stHorizontalBlock"] { gap: 0 !important; }
  [data-testid="stMainBlockContainer"] { padding-bottom: calc(118px + env(safe-area-inset-bottom)) !important; }
  .st-key-rx-topbar [data-testid="stHorizontalBlock"] { gap: 6px; }
