@@ -156,6 +156,7 @@ if submitted:
             raise APIError("The API did not return an incident identifier.", 502, "INVALID_UPSTREAM_RESPONSE")
         st.session_state["current_incident_id"] = incident_id
         st.session_state["current_company_id"] = incident.get("company_id", selected_company_id)
+        st.session_state["workspace"] = selected_company_id
         st.session_state.pop("current_investigation", None)
         st.session_state["rx_recent_incident"] = incident
         st.success("Incident submitted · sanitized evidence saved.")
@@ -177,8 +178,7 @@ if submitted:
                 preview = incident.get("sanitized_preview")
                 if preview:
                     st.code(preview, language="text")
-        if st.button("Investigate now →", type="primary", use_container_width=True):
-            st.switch_page("pages/2_AI_Investigation.py")
+        st.page_link("pages/2_AI_Investigation.py", label="Investigate now →", icon=":material/search:", use_container_width=True)
     except ValueError as exc:
         st.error(str(exc))
     except APIError:
