@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import os
 
 import streamlit as st
 
@@ -124,21 +123,15 @@ with compare_col:
 
 if run_clicked:
     try:
-        with st.status("Investigation in progress", expanded=True) as progress:
-            progress.write("FastAPI is loading the previously sanitized incident record.")
-            progress.write(
-                "The request asks the backend to retrieve company-scoped memory "
-                "when enabled, analyse evidence, and persist hypotheses."
-            )
-            result = api.investigate(selected_id, {"memory_enabled": memory_enabled})
-            progress.update(label="Investigation complete", state="complete", expanded=False)
-        st.session_state["current_investigation"] = result
-        st.session_state["current_incident_id"] = selected_id
-        paired = st.session_state.setdefault("impact_runs", {})
-        paired.setdefault(selected_id, {})[memory_enabled] = result
-        st.toast("Investigation completed · verify every hypothesis", icon="✓")
+        job = api.start_investigation_job(
+            selected_id,
+            {"memory_enabled": memory_enabled},
+        )
+        st.session_state["active_investigation_job"] = job["job_id"]
+        st.session_state["active_investigation_incident"] = selected_id
+        st.rerun()
     except APIError:
-        st.error("The investigation could not be completed. Check service status and retry.")
+        st.error("The investigation could not be queued. Check service status and retry.")
 
 if compare_clicked:
     try:
@@ -154,6 +147,82 @@ if compare_clicked:
         st.toast("Memory ON/OFF pair completed", icon="✓")
     except APIError:
         st.error("The paired comparison failed. One or both investigations may need to be retried.")
+
+
+_STAGE_LABELS = {
+    "queued": "Queued",
+    "sanitizing": "Sanitizing evidence",
+    "recalling_memory": "Recalling company memory",
+    "analysing": "Analysing incident signals",
+    "ranking_hypotheses": "Ranking hypotheses",
+    "complete": "Complete",
+    "cancel_requested": "Cancellation requested",
+    "cancelled": "Cancelled",
+    "failed": "Could not complete",
+}
+
+
+@st.fragment(run_every=1)
+def _render_investigation_progress(job_id: str, job_incident_id: str) -> None:
+    """Poll job progress independently so cancellation remains interactive."""
+    try:
+        job = api.get_investigation_job(job_id)
+    except APIError:
+        st.error("The investigation status could not be refreshed.")
+        if st.button("Retry status", key=f"retry_job_{job_id}"):
+            st.rerun()
+        return
+
+    job_status = job.get("status", "running")
+    stage = job.get("stage", "queued")
+    progress = max(0, min(100, int(job.get("progress", 0))))
+    with st.container(border=True):
+        st.markdown(f"**{_STAGE_LABELS.get(stage, 'Processing')}**")
+        st.progress(progress, text=f"{progress}% · {_STAGE_LABELS.get(stage, stage)}")
+        st.caption(
+            "Stages: Sanitizing → Recalling memory → Analysing → Ranking hypotheses"
+        )
+        if job_status in {"queued", "running", "cancel_requested"}:
+            if job_status == "cancel_requested":
+                st.info(
+                    "Cancellation requested. A current provider request cannot be "
+                    "interrupted; RecallX will stop before saving results."
+                )
+            elif st.button("Cancel investigation", key=f"cancel_job_{job_id}"):
+                try:
+                    api.cancel_investigation_job(job_id)
+                    st.toast("Cancellation requested", icon="⏹")
+                    st.rerun(scope="fragment")
+                except APIError:
+                    st.error("The cancellation request could not be sent.")
+        elif job_status == "complete":
+            result = job.get("result")
+            if result:
+                st.session_state["current_investigation"] = result
+                st.session_state["current_incident_id"] = job_incident_id
+                paired = st.session_state.setdefault("impact_runs", {})
+                paired.setdefault(job_incident_id, {})[
+                    bool(job.get("memory_enabled"))
+                ] = result
+                st.session_state.pop("active_investigation_job", None)
+                st.session_state.pop("active_investigation_incident", None)
+                st.toast("Investigation complete · verify every hypothesis", icon="✓")
+                st.rerun()
+            else:
+                st.error("The backend completed the job without an investigation result.")
+        elif job_status == "cancelled":
+            st.info("Investigation cancelled before results were saved.")
+            st.session_state.pop("active_investigation_job", None)
+            st.session_state.pop("active_investigation_incident", None)
+        elif job_status == "failed":
+            st.error(job.get("error") or "The investigation failed. Retry from the selected incident.")
+
+
+active_job = st.session_state.get("active_investigation_job")
+active_job_incident = st.session_state.get("active_investigation_incident")
+if active_job and active_job_incident == selected_id:
+    st.subheader("Live investigation progress")
+    _render_investigation_progress(active_job, selected_id)
 
 runs = st.session_state.get("impact_runs", {}).get(selected_id, {})
 if runs:
