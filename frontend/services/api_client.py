@@ -216,7 +216,7 @@ class HTTPAPIClient:
     def list_incidents(
         self,
         company_id: str,
-        limit: int = 10,
+        limit: int = 50,
         offset: int = 0,
         q: str = "",
         status: str | None = None,
