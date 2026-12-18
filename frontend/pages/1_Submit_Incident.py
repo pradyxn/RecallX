@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import streamlit as st
 
 from frontend.components.theme import apply_theme, page_hero
 from frontend.components.ui import empty_state, glass_card
-from frontend.services.api_client import APIError, get_api
+from frontend.services.api_client import APIError, get_api, get_companies_cached
 from frontend.services.validation import (
     MAX_UPLOAD_BYTES,
     decode_log_upload,
@@ -23,7 +24,7 @@ page_hero(
 
 api = get_api()
 try:
-    companies = api.get_companies().get("items", [])
+    companies = get_companies_cached(\n        os.getenv("RECALLX_API_MODE", "mock").strip().lower(),\n        os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/"),\n        os.getenv("RECALLX_SHARED_ACCESS_TOKEN", ""),\n    )
 except APIError:
     st.error("Company workspaces could not be loaded. Check the backend status and retry.")
     st.stop()
