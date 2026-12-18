@@ -10,6 +10,7 @@ import time
 import streamlit as st
 
 from frontend.services.api_client import APIError, get_companies_cached, get_health_cached
+from frontend.components.navigation_state import resolve_workspace, workspace_query_slug
 
 ROOT = Path(__file__).resolve().parents[2]
 _CSS_PATH = ROOT / "frontend" / "assets" / "recallx.css"
@@ -129,17 +130,13 @@ def _render_workspace(companies: list[dict]) -> None:
     if not companies:
         return
     names = {str(item["id"]): str(item["name"]) for item in companies}
-    query_value = st.query_params.get("company")
-    query_value = str(query_value).strip().lower() if query_value else ""
-    query_mapping = {key.lower(): key for key in names}
-    company_name_mapping = {value.lower(): key for key, value in names.items()}
-    current = st.session_state.get("workspace")
-    if query_value in query_mapping:
-        current = query_mapping[query_value]
-    elif query_value in company_name_mapping:
-        current = company_name_mapping[query_value]
-    if current not in names:
-        current = next(iter(names))
+    current = resolve_workspace(
+        st.session_state.get("workspace"),
+        names,
+        st.query_params.get("company"),
+    )
+    if current is None:
+        return
     st.session_state["workspace"] = current
     options = list(names)
     if st.session_state.get("_rx_workspace") not in options:
@@ -153,7 +150,7 @@ def _render_workspace(companies: list[dict]) -> None:
     )
     selected = selected if selected in names else st.session_state["workspace"]
     st.session_state["workspace"] = selected
-    slug = names[selected].strip().lower().replace(" ", "")
+    slug = workspace_query_slug(names[selected])
     if st.query_params.get("company") != slug:
         st.query_params["company"] = slug
 
