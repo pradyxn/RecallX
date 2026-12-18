@@ -141,7 +141,8 @@ def test_mock_feedback_validation_uses_contract_error():
 def test_mock_incident_history_filters_and_paginates_with_total():
     api = MockAPI()
     create(api, "technova", "Order timeout")
-    create(api, "technova", "Payment timeout")
+    payment = create(api, "technova", "Payment timeout")
+    api.investigate(payment["id"], {"memory_enabled": False})
     create(api, "cloudworks", "Cloud timeout")
 
     page = api.list_incidents(
@@ -157,4 +158,5 @@ def test_mock_incident_history_filters_and_paginates_with_total():
     assert page["items"][0]["title"] == "Order timeout"
 
     severity = api.list_incidents("technova", severity="high")
-    assert severity["total"] == 2
+    assert severity["total"] == 1
+    assert severity["items"][0]["title"] == "Payment timeout"
