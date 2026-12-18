@@ -109,7 +109,7 @@ def test_workflow_uses_inter_and_plex_mono_typography():
     assert "Oxanium" not in landing_css
     assert "Inter" in THEME_SOURCE
     assert "IBM Plex Mono" in THEME_SOURCE
-    assert "AI investigation ↗" in LANDING_SOURCE
+    assert "Explore AI investigation ↗" in LANDING_SOURCE
     assert "Open memory explorer ↗" in LANDING_SOURCE
     assert "Recalled from memory" in LANDING_SOURCE
 
