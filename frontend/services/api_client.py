@@ -225,13 +225,17 @@ class HTTPAPIClient:
         sort: str = "newest",
     ) -> dict:
         params = {
-            "limit": limit,
-            "offset": offset,
-            "q": q,
-            "status": status,
-            "severity": severity,
-            "service": service,
-            "sort": sort,
+            key: value
+            for key, value in {
+                "limit": limit,
+                "offset": offset,
+                "q": q,
+                "status": status,
+                "severity": severity,
+                "service": service,
+                "sort": sort,
+            }.items()
+            if value is not None
         }
         return self._request(
             "GET",
