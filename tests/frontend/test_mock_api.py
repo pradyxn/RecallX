@@ -135,3 +135,26 @@ def test_mock_feedback_validation_uses_contract_error():
         })
     assert caught.value.status_code == 422
     assert caught.value.code == "VALIDATION_ERROR"
+
+
+
+def test_mock_incident_history_filters_and_paginates_with_total():
+    api = MockAPI()
+    create(api, "technova", "Order timeout")
+    create(api, "technova", "Payment timeout")
+    create(api, "cloudworks", "Cloud timeout")
+
+    page = api.list_incidents(
+        "technova",
+        limit=1,
+        offset=1,
+        q="timeout",
+        sort="oldest",
+    )
+    assert page["total"] == 2
+    assert len(page["items"]) == 1
+    assert page["items"][0]["company_id"] == "technova"
+    assert page["items"][0]["title"] == "Order timeout"
+
+    severity = api.list_incidents("technova", severity="high")
+    assert severity["total"] == 2
