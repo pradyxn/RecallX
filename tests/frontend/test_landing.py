@@ -139,11 +139,10 @@ def test_landing_fragment_scopes_css_and_preserves_interactive_script():
     assert "<head>" not in fragment
 
 
-def test_homepage_and_workspace_pages_keep_a_wheel_scroll_container():
-    assert "[data-testid=\"stMain\"]" in THEME_SOURCE
-    assert "overflow-y: auto !important" in THEME_SOURCE
-    assert "overflow-y:visible" not in THEME_SOURCE
-    assert "overflow:visible!important" not in APP_SOURCE
+def test_homepage_and_workspace_pages_use_one_document_scroll_surface():
+    assert '[data-testid="stMain"]' in THEME_SOURCE
+    assert "overflow-y: visible !important" in THEME_SOURCE
+    assert "overflow-y: auto !important" not in THEME_SOURCE
 
 
 def test_landing_and_workspace_share_display_body_and_mono_fonts():
