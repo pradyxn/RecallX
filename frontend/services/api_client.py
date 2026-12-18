@@ -273,6 +273,34 @@ def get_companies_cached(
     return result.get("items", [])
 
 
+
+@st.cache_data(ttl=8, show_spinner=False)
+def get_incidents_cached(
+    mode: str,
+    base_url: str,
+    company_id: str,
+    limit: int = 100,
+    access_token: str = "",
+) -> dict[str, Any]:
+    """Cache live incident lists briefly; company ID is part of the cache key."""
+    return HTTPAPIClient(
+        base_url=base_url,
+        access_token=access_token,
+    ).list_incidents(company_id, limit=limit)
+
+
+def list_company_incidents(api, company_id: str, limit: int = 100) -> dict:
+    """Read mock session state directly and cache only live REST reads."""
+    if getattr(api, "mode", "mock") == "mock":
+        return api.list_incidents(company_id, limit=limit)
+    return get_incidents_cached(
+        "real",
+        os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/"),
+        company_id,
+        limit,
+        os.getenv("RECALLX_SHARED_ACCESS_TOKEN", ""),
+    )
+
 @st.cache_data(ttl=15, show_spinner=False)
 def get_health_cached(
     mode: str,
@@ -285,4 +313,12 @@ def get_health_cached(
             base_url=base_url,
             access_token=access_token,
         ).health()
-    return build_api(mode=mode, base_url=base_url).health()
+    result = build_api(mode=mode, base_url=base_url).health()
+    return {
+        **result,
+        "mode": "mock",
+        "db": {"status": "synthetic"},
+        "groq": {"status": "synthetic"},
+        "hindsight": {"status": "synthetic"},
+        "checked_at": "Synthetic mock response",
+    }
