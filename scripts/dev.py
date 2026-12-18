@@ -18,7 +18,9 @@ PROVIDER_PREFIXES = ("GROQ_", "HINDSIGHT_")
 def _load_backend_environment() -> dict[str, str]:
     """Load root dotenv values only into the backend process environment."""
     environment = os.environ.copy()
-    dotenv_path = ROOT / ".env"
+    dotenv_path = ROOT / ".env.backend"
+    if not dotenv_path.exists():
+        dotenv_path = ROOT / ".env"
     if dotenv_path.exists():
         for key, value in dotenv_values(dotenv_path).items():
             if value is not None:
@@ -35,6 +37,17 @@ def _frontend_environment(backend_environment: dict[str, str]) -> dict[str, str]
     for key in tuple(environment):
         if key.startswith(PROVIDER_PREFIXES):
             environment.pop(key, None)
+    frontend_env_path = ROOT / ".env.frontend"
+    if frontend_env_path.exists():
+        allowed = {
+            "RECALLX_API_MODE",
+            "FRONTEND_BACKEND_URL",
+            "RECALLX_SHARED_ACCESS_TOKEN",
+            "RECALLX_ENABLE_DEMO_SEED",
+        }
+        for key, value in dotenv_values(frontend_env_path).items():
+            if key in allowed and value is not None:
+                environment[key] = value
     environment["RECALLX_API_MODE"] = "real"
     port = backend_environment["BACKEND_PORT"]
     environment["FRONTEND_BACKEND_URL"] = (
