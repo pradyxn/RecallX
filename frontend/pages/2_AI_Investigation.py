@@ -426,11 +426,15 @@ if investigation and investigation.get("incident_id") == selected_id:
         *[f"- **{rec.get('title', 'Recommendation')}** — {rec.get('action', '')} (status: {outcome_label(rec.get('status'))})" for rec in recommendations],
         "",
         "## Verified outcome and lessons",
-        *[
-            f"- {outcome_label(entry.get('outcome'))}: "
-            f"{entry.get('confirmed_root_cause') or entry.get('resolution') or entry.get('modified_recommendation') or entry.get('reason') or 'No detail recorded.'}"
-            for entry in feedback_items
-        ] or ["- No engineer-verified outcome has been recorded yet."],
+        *(
+            [
+                f"- {outcome_label(entry.get('outcome'))}: "
+                f"{entry.get('confirmed_root_cause') or entry.get('resolution') or entry.get('modified_recommendation') or entry.get('reason') or 'No detail recorded.'}"
+                for entry in feedback_items
+            ]
+            if feedback_items
+            else ["- No engineer-verified outcome has been recorded yet."]
+        ),
         "",
         "> AI-generated hypotheses remain unconfirmed until an engineer verifies them.",
     ]
