@@ -74,34 +74,36 @@ if demo_enabled:
             except OSError:
                 st.error("The demo loader is unavailable in this deployment.")
 try:
-    items = list_company_incidents(api, company_id, limit=100).get("items", [])
+    recent_response = list_company_incidents(api, company_id, limit=100, offset=0)
+    recent_items = recent_response.get("items", [])
+    total_incidents = int(recent_response.get("total", len(recent_items)))
 except APIError:
     st.error("Incident history is temporarily unavailable. Check the system status and retry.")
     st.stop()
 
-status = Counter((item.get("status") or "unknown") for item in items)
+status_counts = Counter((item.get("status") or "unknown") for item in recent_items)
 unresolved = [
-    item for item in items
+    item for item in recent_items
     if item.get("status") == "unresolved" or (
         item.get("severity") in {"critical", "high"}
         and item.get("status") not in {"resolved"}
     )
 ]
-resolved_count = status.get("resolved", 0)
-resolution_rate = round((resolved_count / len(items)) * 100) if items else 0
+resolved_count = status_counts.get("resolved", 0)
+resolution_rate = round((resolved_count / len(recent_items)) * 100) if recent_items else 0
 
 a, b, c, d = st.columns(4)
-a.metric("Incidents loaded", len(items))
-b.metric("Resolved", resolved_count)
-c.metric("Needs attention", len(unresolved))
-d.metric("Resolved share", f"{resolution_rate}%")
+a.metric("Total incidents", total_incidents)
+b.metric("Resolved · latest 100", resolved_count)
+c.metric("Needs attention · latest 100", len(unresolved))
+d.metric("Recent resolution share", f"{resolution_rate}%")
 
 status_col, activity_col = st.columns([.8, 1.2], gap="large")
 with status_col:
     st.markdown("### Incident status")
-    if items:
-        for key, count in status.most_common():
-            st.progress(count / max(1, len(items)), text=f"{key.replace('_', ' ').title()} · {count}")
+    if recent_items:
+        for key, count in status_counts.most_common():
+            st.progress(count / max(1, len(recent_items)), text=f"{key.replace('_', ' ').title()} · {count}")
     else:
         empty_state("No activity yet", "Submit a synthetic or live incident to populate this overview.")
 with activity_col:
@@ -123,42 +125,75 @@ with activity_col:
 
 st.divider()
 st.subheader("Incident history")
-filter_cols = st.columns([1.2, 1, 1, 1])
+filter_cols = st.columns([1.15, 1, 1, 1])
 with filter_cols[0]:
-    needle = st.text_input("Search", placeholder="Title or service")
+    needle = st.text_input("Search", placeholder="Title, service or status")
 with filter_cols[1]:
-    statuses = ["All"] + sorted({str(item.get("status") or "unknown") for item in items})
-    status_filter = st.selectbox("Status", statuses)
+    status_filter = st.selectbox(
+        "Status",
+        ["All", "submitted", "investigated", "resolved", "unresolved"],
+        format_func=lambda value: value.replace("_", " ").title(),
+    )
 with filter_cols[2]:
-    severities = ["All"] + sorted({str(item.get("severity") or "unset") for item in items})
-    severity_filter = st.selectbox("Severity", severities)
+    severity_filter = st.selectbox(
+        "Severity",
+        ["All", "critical", "high", "medium", "low"],
+        format_func=lambda value: value.title(),
+    )
 with filter_cols[3]:
-    services = ["All"] + sorted({str(item.get("service_name") or "unknown") for item in items})
-    service_filter = st.selectbox("Service", services)
+    service_filter = st.text_input("Service (exact)", placeholder="order-service")
 
-sort_order = st.radio("Sort", ["Newest first", "Oldest first", "Severity first"], horizontal=True)
-filtered = [
-    item for item in items
-    if needle.strip().lower() in " ".join(
-        str(item.get(key) or "") for key in ("title", "service_name", "status", "severity")
-    ).lower()
-    and (status_filter == "All" or item.get("status") == status_filter)
-    and (severity_filter == "All" or (item.get("severity") or "unset") == severity_filter)
-    and (service_filter == "All" or (item.get("service_name") or "unknown") == service_filter)
-]
-severity_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-if sort_order == "Oldest first":
-    filtered.sort(key=lambda item: item.get("created_at") or "")
-elif sort_order == "Severity first":
-    filtered.sort(key=lambda item: (severity_rank.get(item.get("severity"), 4), item.get("created_at", "")), reverse=False)
-else:
-    filtered.sort(key=lambda item: item.get("created_at") or "", reverse=True)
-
+sort_order = st.radio(
+    "Sort",
+    ["Newest first", "Oldest first", "Severity first"],
+    horizontal=True,
+)
+sort_value = {
+    "Newest first": "newest",
+    "Oldest first": "oldest",
+    "Severity first": "severity",
+}[sort_order]
 page_size = 10
-pages = max(1, (len(filtered) + page_size - 1) // page_size)
-page = st.number_input("Page", min_value=1, max_value=pages, value=1, step=1)
-visible = filtered[(int(page) - 1) * page_size:int(page) * page_size]
-st.caption(f"Showing {len(visible)} of {len(filtered)} matching incidents · page {int(page)} of {pages}")
+
+def fetch_history(offset: int):
+    return list_company_incidents(
+        api,
+        company_id,
+        limit=page_size,
+        offset=offset,
+        q=needle.strip(),
+        status=None if status_filter == "All" else status_filter,
+        severity=None if severity_filter == "All" else severity_filter,
+        service=service_filter.strip() or None,
+        sort=sort_value,
+    )
+
+try:
+    first_page = fetch_history(0)
+except APIError:
+    st.error("Filtered history could not be loaded. Retry after checking the backend.")
+    st.stop()
+
+filtered_total = int(first_page.get("total", len(first_page.get("items", []))))
+pages = max(1, (filtered_total + page_size - 1) // page_size)
+page = st.number_input(
+    "Page",
+    min_value=1,
+    max_value=pages,
+    value=1,
+    step=1,
+)
+try:
+    history_response = first_page if int(page) == 1 else fetch_history((int(page) - 1) * page_size)
+except APIError:
+    st.error("This page of incident history could not be loaded. Return to page 1 and retry.")
+    st.stop()
+
+visible = history_response.get("items", [])
+st.caption(
+    f"Showing {len(visible)} of {filtered_total} matching incidents · "
+    f"page {int(page)} of {pages}"
+)
 
 if not visible:
     empty_state("Nothing matches these filters", "Clear one or more filters to see the company's incident history.")
