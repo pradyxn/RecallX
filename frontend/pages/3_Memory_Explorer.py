@@ -23,38 +23,80 @@ company_id = st.session_state.get("workspace", "technova")
 left, right = st.columns([1.08, .92], gap="large")
 with left:
     st.subheader("Incident history")
+    search_history = st.text_input("Filter incidents", placeholder="Title, service or status")
+    filter_cols = st.columns(2)
+    with filter_cols[0]:
+        chosen_status = st.selectbox(
+            "Status",
+            ["All", "submitted", "investigated", "resolved", "unresolved"],
+            format_func=lambda value: value.replace("_", " ").title(),
+            key="memory_status_filter",
+        )
+    with filter_cols[1]:
+        chosen_severity = st.selectbox(
+            "Severity",
+            ["All", "critical", "high", "medium", "low"],
+            format_func=lambda value: value.title(),
+            key="memory_severity_filter",
+        )
+    service_filter = st.text_input("Service (exact)", placeholder="order-service")
+    history_sort = st.segmented_control(
+        "Sort history",
+        ["Newest", "Oldest", "Severity"],
+        default="Newest",
+        key="memory_history_sort",
+    )
+    sort_value = {"Newest": "newest", "Oldest": "oldest", "Severity": "severity"}[history_sort]
+    page_size = 8
+
+    def fetch_history(offset: int):
+        return list_company_incidents(
+            api,
+            company_id,
+            limit=page_size,
+            offset=offset,
+            q=search_history.strip(),
+            status=None if chosen_status == "All" else chosen_status,
+            severity=None if chosen_severity == "All" else chosen_severity,
+            service=service_filter.strip() or None,
+            sort=sort_value,
+        )
+
     try:
-        history = list_company_incidents(api, company_id, limit=100).get("items", [])
+        first_page = fetch_history(0)
     except APIError:
-        history = []
+        first_page = {"items": [], "total": 0}
         st.error("Incident history could not be loaded. Retry after checking the backend.")
 
-    q_history = st.text_input("Filter incidents", placeholder="Title, service or status")
-    status_values = ["All"] + sorted({str(item.get("status") or "unknown") for item in history})
-    severity_values = ["All"] + sorted({str(item.get("severity") or "unset") for item in history})
-    status_filter, severity_filter = st.columns(2)
-    with status_filter:
-        chosen_status = st.selectbox("Status", status_values)
-    with severity_filter:
-        chosen_severity = st.selectbox("Severity", severity_values)
+    history_total = int(first_page.get("total", len(first_page.get("items", []))))
+    total_pages = max(1, (history_total + page_size - 1) // page_size)
+    history_page_number = st.number_input(
+        "History page",
+        min_value=1,
+        max_value=total_pages,
+        value=1,
+        step=1,
+        key="memory_history_page",
+    )
+    try:
+        history_response = (
+            first_page
+            if int(history_page_number) == 1
+            else fetch_history((int(history_page_number) - 1) * page_size)
+        )
+    except APIError:
+        history_response = {"items": [], "total": history_total}
+        st.error("This page of history is unavailable. Return to page 1 and retry.")
 
-    filtered_history = [
-        item for item in history
-        if q_history.strip().lower() in " ".join(
-            str(item.get(key) or "") for key in ("title", "service_name", "status")
-        ).lower()
-        and (chosen_status == "All" or item.get("status") == chosen_status)
-        and (chosen_severity == "All" or (item.get("severity") or "unset") == chosen_severity)
-    ]
-    page_size = 8
-    total_pages = max(1, (len(filtered_history) + page_size - 1) // page_size)
-    page = st.number_input("History page", min_value=1, max_value=total_pages, value=1, step=1)
-    history_page = filtered_history[(int(page) - 1) * page_size:int(page) * page_size]
-    st.caption(f"{len(filtered_history)} matching incidents · page {int(page)} of {total_pages}")
-    if not history_page:
+    history = history_response.get("items", [])
+    st.caption(
+        f"{history_total} matching incidents · "
+        f"page {int(history_page_number)} of {total_pages}"
+    )
+    if not history:
         empty_state("No matching incidents", "Clear filters or submit a new incident to populate this workspace.")
 
-    for item in history_page:
+    for item in history:
         incident_id = item.get("id")
         with st.container(border=True):
             st.markdown(f"**{item.get('title', 'Incident')}**")
