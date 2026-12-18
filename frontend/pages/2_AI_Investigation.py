@@ -9,7 +9,7 @@ import streamlit as st
 from frontend.components.theme import apply_theme, page_hero
 from frontend.components.ui import empty_state, glass_card
 from frontend.components.presentation import memory_display_allowed, outcome_label, severity_label
-from frontend.services.api_client import APIError, get_api
+from frontend.services.api_client import APIError, get_api, list_company_incidents
 
 
 st.set_page_config(page_title="AI Investigation | RecallX", page_icon="◈", layout="wide")
@@ -25,7 +25,7 @@ company_id = st.session_state.get("workspace", "technova")
 preferred_id = st.session_state.get("current_incident_id", "")
 
 try:
-    recent = api.list_incidents(company_id, limit=100).get("items", [])
+    recent = list_company_incidents(api, company_id, limit=100).get("items", [])
 except APIError:
     recent = []
 
