@@ -10,6 +10,8 @@ RUN python -m pip install --upgrade pip \
     && pip install -r requirements-frontend.txt
 
 COPY frontend ./frontend
+COPY scripts ./scripts
+COPY data/demo_incidents ./data/demo_incidents
 COPY .streamlit ./.streamlit
 
 EXPOSE 8501
