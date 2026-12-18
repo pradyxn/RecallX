@@ -511,7 +511,31 @@ hr { border-color: rgba(120,255,140,.12) !important; }
   .rx-command-dialog { animation: none; }
   .rx-command-item { transition: none; }
 }
-\n@media (prefers-reduced-motion: reduce) {
+\n
+.rx-memory-timeline {
+  position: relative;
+  margin: 0 0 14px 8px;
+  padding: 14px 16px 14px 20px;
+  border-left: 1px solid rgba(109,201,32,.36);
+  border-top: 1px solid var(--rx-line);
+  border-right: 1px solid var(--rx-line);
+  border-bottom: 1px solid var(--rx-line);
+  border-radius: 0 14px 14px 0;
+  background: linear-gradient(90deg, rgba(109,201,32,.07), rgba(8,30,14,.55));
+}
+.rx-memory-timeline::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rx-accent);
+  box-shadow: 0 0 12px rgba(109,201,32,.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .rx-skeleton { background: rgba(13,37,17,.55); }
   [data-testid="stMainBlockContainer"] { animation: none !important; }
