@@ -1,40 +1,151 @@
-"""Overview dashboard built only from loaded incident data."""
+"""Company-scoped overview with filters, attention queue and paginated activity."""
+
+from __future__ import annotations
+
 from collections import Counter
+from datetime import datetime
 
 import streamlit as st
 
 from frontend.components.theme import apply_theme, page_hero
+from frontend.components.ui import empty_state
 from frontend.services.api_client import APIError, get_api
 
 st.set_page_config(page_title="Overview | RecallX", page_icon="◈", layout="wide")
 apply_theme("Overview")
-page_hero("", "Your incident memory, at a glance.", "Figures come from the latest 50 incidents for the selected company.")
+page_hero(
+    "OPERATIONS OVERVIEW",
+    "Know what needs attention.",
+    "A live view of the selected company's incident history, unresolved risk and verified outcomes.",
+)
 
 api = get_api()
+company_id = st.session_state.get("workspace", "technova")
 try:
-    companies = {c["id"]: c.get("name", c["id"]) for c in api.get_companies()["items"]}
-    company = st.session_state.get("workspace") or next(iter(companies))
-    items = api.list_incidents(company, 50).get("items", [])
-except APIError as exc:
-    st.error(f"Could not load the overview ({exc.code}): {exc}")
+    items = api.list_incidents(company_id, limit=100).get("items", [])
+except APIError:
+    st.error("Incident history is temporarily unavailable. Check the system status and retry.")
     st.stop()
 
-status = Counter((i.get("status") or "unknown").replace("_", " ") for i in items)
-left, middle, right = st.columns([1, 1, 2])
-left.metric("Incidents", len(items))
-middle.metric("Resolved", status.get("resolved", 0))
-with right.container(border=True):
-    st.markdown("**Status**")
-    for name, count in status.most_common():
-        st.progress(count / len(items), text=f"{name.title()}: {count}")
-    if not items:
-        st.caption("No incidents yet.")
-
-st.subheader("Recent activity")
-if items:
-    st.dataframe(
-        [{k.replace("_", " ").title(): i.get(k) for k in ("title", "service_name", "severity", "status", "created_at")} for i in items[:10]],
-        hide_index=True, use_container_width=True,
+status = Counter((item.get("status") or "unknown") for item in items)
+unresolved = [
+    item for item in items
+    if item.get("status") == "unresolved" or (
+        item.get("severity") in {"critical", "high"}
+        and item.get("status") not in {"resolved"}
     )
+]
+resolved_count = status.get("resolved", 0)
+resolution_rate = round((resolved_count / len(items)) * 100) if items else 0
+
+a, b, c, d = st.columns(4)
+a.metric("Incidents loaded", len(items))
+b.metric("Resolved", resolved_count)
+c.metric("Needs attention", len(unresolved))
+d.metric("Resolved share", f"{resolution_rate}%")
+
+status_col, activity_col = st.columns([.8, 1.2], gap="large")
+with status_col:
+    st.markdown("### Incident status")
+    if items:
+        for key, count in status.most_common():
+            st.progress(count / max(1, len(items)), text=f"{key.replace('_', ' ').title()} · {count}")
+    else:
+        empty_state("No activity yet", "Submit a synthetic or live incident to populate this overview.")
+with activity_col:
+    st.markdown("### Attention queue")
+    if not unresolved:
+        empty_state("No unresolved high-priority incidents", "New high-severity or unresolved records will appear here.")
+    for item in unresolved[:5]:
+        with st.container(border=True):
+            st.markdown(f"**{item.get('title', 'Incident')}**")
+            st.caption(
+                f"{item.get('service_name', 'Unknown service')} · "
+                f"{str(item.get('severity') or 'unset').upper()} · "
+                f"{str(item.get('status') or 'unknown').replace('_', ' ').upper()}"
+            )
+            if st.button("Investigate", key=f"attention_{item.get('id')}"):
+                st.session_state["current_incident_id"] = item.get("id")
+                st.session_state["workspace"] = company_id
+                st.switch_page("pages/2_AI_Investigation.py")
+
+st.divider()
+st.subheader("Incident history")
+filter_cols = st.columns([1.2, 1, 1, 1])
+with filter_cols[0]:
+    needle = st.text_input("Search", placeholder="Title or service")
+with filter_cols[1]:
+    statuses = ["All"] + sorted({str(item.get("status") or "unknown") for item in items})
+    status_filter = st.selectbox("Status", statuses)
+with filter_cols[2]:
+    severities = ["All"] + sorted({str(item.get("severity") or "unset") for item in items})
+    severity_filter = st.selectbox("Severity", severities)
+with filter_cols[3]:
+    services = ["All"] + sorted({str(item.get("service_name") or "unknown") for item in items})
+    service_filter = st.selectbox("Service", services)
+
+sort_order = st.radio("Sort", ["Newest first", "Oldest first", "Severity first"], horizontal=True)
+filtered = [
+    item for item in items
+    if needle.strip().lower() in " ".join(
+        str(item.get(key) or "") for key in ("title", "service_name", "status", "severity")
+    ).lower()
+    and (status_filter == "All" or item.get("status") == status_filter)
+    and (severity_filter == "All" or (item.get("severity") or "unset") == severity_filter)
+    and (service_filter == "All" or (item.get("service_name") or "unknown") == service_filter)
+]
+severity_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+if sort_order == "Oldest first":
+    filtered.sort(key=lambda item: item.get("created_at") or "")
+elif sort_order == "Severity first":
+    filtered.sort(key=lambda item: (severity_rank.get(item.get("severity"), 4), item.get("created_at", "")), reverse=False)
 else:
-    st.page_link("pages/1_Submit_Incident.py", label="Submit the first incident")
+    filtered.sort(key=lambda item: item.get("created_at") or "", reverse=True)
+
+page_size = 10
+pages = max(1, (len(filtered) + page_size - 1) // page_size)
+page = st.number_input("Page", min_value=1, max_value=pages, value=1, step=1)
+visible = filtered[(int(page) - 1) * page_size:int(page) * page_size]
+st.caption(f"Showing {len(visible)} of {len(filtered)} matching incidents · page {int(page)} of {pages}")
+
+if not visible:
+    empty_state("Nothing matches these filters", "Clear one or more filters to see the company's incident history.")
+
+for item in visible:
+    incident_id = item.get("id")
+    with st.container(border=True):
+        title_col, meta_col = st.columns([2.2, 1])
+        with title_col:
+            st.markdown(f"**{item.get('title', 'Incident')}**")
+            st.caption(f"{item.get('service_name', 'Unknown service')} · {item.get('created_at', '')}")
+        with meta_col:
+            st.caption(
+                f"{str(item.get('severity') or 'unset').upper()} / "
+                f"{str(item.get('status') or 'unknown').replace('_', ' ').upper()}"
+            )
+        action_cols = st.columns([1, 1, 1, 3])
+        with action_cols[0]:
+            if st.button("Open", key=f"open_{incident_id}"):
+                st.session_state["rx_open_incident"] = incident_id
+        with action_cols[1]:
+            if st.button("Investigate", key=f"investigate_{incident_id}"):
+                st.session_state["current_incident_id"] = incident_id
+                st.session_state["workspace"] = company_id
+                st.switch_page("pages/2_AI_Investigation.py")
+        with action_cols[2]:
+            if st.button("Copy summary", key=f"copy_{incident_id}"):
+                st.session_state["rx_copy_summary"] = (
+                    f"{item.get('title')} | {item.get('service_name')} | "
+                    f"{item.get('severity')} | {item.get('status')} | "
+                    f"{item.get('created_at')}"
+                )
+        if st.session_state.get("rx_open_incident") == incident_id:
+            try:
+                detail = api.get_incident(incident_id).get("incident", {})
+                st.write(detail.get("confirmed_root_cause") or "Root cause remains unconfirmed.")
+                if detail.get("resolution"):
+                    st.caption(f"Resolution: {detail['resolution']}")
+            except APIError:
+                st.caption("Incident detail is unavailable.")
+        if st.session_state.get("rx_copy_summary") and st.session_state.get("rx_copy_summary", "").startswith(str(item.get("title"))):
+            st.code(st.session_state["rx_copy_summary"], language="text")
