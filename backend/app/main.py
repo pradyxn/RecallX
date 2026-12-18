@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import json
 import logging
+import os
 import secrets
 import time
 import uuid
@@ -20,6 +21,7 @@ from backend.app.db.database import get_connection, initialize_database
 from backend.app.api.routes.companies import router as companies_router
 from backend.app.api.routes.incidents import router as incidents_router
 from backend.app.api.routes.memories import router as memories_router
+from backend.app.api.routes.investigation_jobs import router as investigation_jobs_router
 
 logger = logging.getLogger("recallx.api")
 
@@ -56,7 +58,7 @@ async def request_observability(request: Request, call_next):
     request.state.request_id = request_id
     started = time.perf_counter()
 
-    shared_token = __import__("os").getenv("RECALLX_SHARED_ACCESS_TOKEN", "").strip()
+    shared_token = os.getenv("RECALLX_SHARED_ACCESS_TOKEN", "").strip()
     if shared_token and request.url.path.startswith("/api/"):
         supplied_token = request.headers.get("X-RecallX-Token", "")
         if not secrets.compare_digest(supplied_token, shared_token):
@@ -194,3 +196,4 @@ def health_check():
 app.include_router(companies_router, prefix="/api/v1")
 app.include_router(incidents_router, prefix="/api/v1")
 app.include_router(memories_router, prefix="/api/v1")
+app.include_router(investigation_jobs_router, prefix="/api/v1")
