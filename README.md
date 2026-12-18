@@ -221,11 +221,20 @@ Run both services with the development launcher:
 make dev
 ```
 
-The launcher starts FastAPI and Streamlit as separate processes. For a containerized setup, configure a backend-only `.env.backend` file and a frontend-only `.env.frontend` file, then run:
+The launcher starts FastAPI and Streamlit as separate processes. For a containerized setup, first create the two isolated environment files:
+
+```bash
+cp .env.backend.example .env.backend
+cp .env.frontend.example .env.frontend
+```
+
+Put Groq/Hindsight credentials and bank IDs only in `.env.backend`. The frontend file contains only the backend URL, mode, and optional shared access token. Then run:
 
 ```bash
 docker compose up --build
 ```
+
+For a fresh, disposable demo database only, set `RECALLX_ENABLE_DEMO_SEED=true` in `.env.frontend`. The Overview page then exposes **Load demo scenario**. It checks that BOTH company workspaces contain no incidents before creating the four synthetic records through the REST API. The fast intake-only action does not call Groq or retain Hindsight memories. Leave the flag false for real workspaces.
 
 The frontend container receives `FRONTEND_BACKEND_URL`, `RECALLX_API_MODE=real`, and optionally `RECALLX_SHARED_ACCESS_TOKEN`. The backend container receives Groq/Hindsight credentials, bank IDs, database path, and the same optional shared token. SQLite data is stored in the named Docker volume.
 
