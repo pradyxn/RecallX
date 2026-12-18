@@ -364,7 +364,7 @@ def get_incident_details(incident_id: str):
 )
 def get_company_incidents(
     company_id: str,
-    limit: int = 10,
+    limit: int = 50,
     offset: int = 0,
     q: str = "",
     status_filter: str | None = Query(default=None, alias="status"),
