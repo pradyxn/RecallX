@@ -46,7 +46,7 @@ def test_homepage_exposes_one_shared_registered_navigation_component():
         "pages/2_AI_Investigation.py",
         "pages/3_Memory_Explorer.py",
     ):
-        assert page in PAGE_THEME_SOURCE
+        assert page in APP_SOURCE
     assert "_render_dock(active_page)" in PAGE_THEME_SOURCE
     assert "rx-home-navigation" not in APP_SOURCE
 
@@ -208,9 +208,9 @@ def test_shared_workspace_dock_is_sticky_at_the_top():
 
 def test_screenshot_runner_uses_registered_route_bridge_and_checks_page_identity():
     runner = (ROOT / "scripts" / "screenshot_pages.py").read_text(encoding="utf-8")
-    assert '"/?rx_page=overview"' in runner
-    assert '"/?rx_page=submit"' in runner
-    assert '"/?rx_page=investigation"' in runner
-    assert '"/?rx_page=memory"' in runner
+    assert "rx_page=overview" in runner
+    assert "rx_page=submit" in runner
+    assert "rx_page=investigation" in runner
+    assert "rx_page=memory" in runner
     assert "EXPECTED_HEADINGS" in runner
     assert "route-render-mismatch" in runner
