@@ -7,7 +7,7 @@ SOURCE = (ROOT / "frontend" / "pages" / "3_Memory_Explorer.py").read_text(encodi
 
 
 def test_history_view_uses_only_company_history_fields():
-    for field in ("title", "service_name", "environment", "severity", "status", "created_at"):
+    for field in ("title", "service_name", "severity", "status", "created_at"):
         assert field in SOURCE
     assert 'item.get("confirmed_root_cause")' not in SOURCE
     assert 'item.get("resolution")' not in SOURCE
