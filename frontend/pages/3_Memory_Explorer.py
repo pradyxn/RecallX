@@ -7,7 +7,7 @@ import streamlit as st
 from frontend.components.presentation import outcome_label, severity_label
 from frontend.components.theme import apply_theme, page_hero
 from frontend.components.ui import empty_state
-from frontend.services.api_client import APIError, get_api
+from frontend.services.api_client import APIError, get_api, list_company_incidents
 
 st.set_page_config(page_title="Memory Explorer | RecallX", page_icon="◈", layout="wide")
 apply_theme("Memory")
@@ -24,7 +24,7 @@ left, right = st.columns([1.08, .92], gap="large")
 with left:
     st.subheader("Incident history")
     try:
-        history = api.list_incidents(company_id, limit=100).get("items", [])
+        history = list_company_incidents(api, company_id, limit=100).get("items", [])
     except APIError:
         history = []
         st.error("Incident history could not be loaded. Retry after checking the backend.")
