@@ -1,7 +1,7 @@
 
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from backend.app.db.database import get_connection
 
@@ -364,27 +364,76 @@ def get_incident_details(incident_id: str):
 )
 def get_company_incidents(
     company_id: str,
-    limit: int = 50,
+    limit: int = 10,
+    offset: int = 0,
+    q: str = "",
+    status_filter: str | None = Query(default=None, alias="status"),
+    severity: str | None = None,
+    service_filter: str | None = Query(default=None, alias="service"),
+    sort: str = "newest",
 ):
-    """Retrieve recent incidents belonging to an approved company."""
-
+    """Return a filtered company-scoped page and total matching record count."""
     if company_id not in {"technova", "cloudworks"}:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Unsupported company ID.",
         )
-
     if not 1 <= limit <= 100:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Limit must be between 1 and 100.",
         )
+    if offset < 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Offset must be zero or greater.",
+        )
+    if len(q) > 160:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Search text must be 160 characters or fewer.",
+        )
+    if status_filter not in {None, "submitted", "investigated", "resolved", "unresolved"}:
+        raise HTTPException(status_code=422, detail="Unsupported incident status filter.")
+    if severity not in {None, "critical", "high", "medium", "low"}:
+        raise HTTPException(status_code=422, detail="Unsupported severity filter.")
+    if sort not in {"newest", "oldest", "severity"}:
+        raise HTTPException(status_code=422, detail="Unsupported incident sort order.")
+
+    clauses = ["company_id = ?"]
+    parameters: list[object] = [company_id]
+    if q.strip():
+        clauses.append("(title LIKE ? OR service_name LIKE ? OR status LIKE ?)")
+        term = f"%{q.strip()}%"
+        parameters.extend((term, term, term))
+    if status_filter:
+        clauses.append("status = ?")
+        parameters.append(status_filter)
+    if severity:
+        clauses.append("severity = ?")
+        parameters.append(severity)
+    if service_filter:
+        clauses.append("service_name = ?")
+        parameters.append(service_filter)
+
+    where_sql = " AND ".join(clauses)
+    order_sql = {
+        "newest": "created_at DESC",
+        "oldest": "created_at ASC",
+        "severity": (
+            "CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 "
+            "WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, created_at DESC"
+        ),
+    }[sort]
 
     try:
         with get_connection() as connection:
-
+            total = connection.execute(
+                f"SELECT COUNT(*) FROM incidents WHERE {where_sql}",
+                parameters,
+            ).fetchone()[0]
             rows = connection.execute(
-                """
+                f"""
                 SELECT
                     id,
                     company_id,
@@ -392,16 +441,18 @@ def get_company_incidents(
                     service_name,
                     environment,
                     created_at,
-                    status
+                    status,
+                    severity
                 FROM incidents
-                WHERE company_id = ?
-                ORDER BY created_at DESC
-                LIMIT ?
+                WHERE {where_sql}
+                ORDER BY {order_sql}
+                LIMIT ? OFFSET ?
                 """,
-                (company_id, limit),
+                [*parameters, limit, offset],
             ).fetchall()
 
         return IncidentHistoryResponse(
+            total=total,
             items=[
                 IncidentHistoryItem(
                     id=row["id"],
@@ -411,11 +462,13 @@ def get_company_incidents(
                     environment=row["environment"],
                     created_at=row["created_at"],
                     status=row["status"],
+                    severity=row["severity"],
                 )
                 for row in rows
-            ]
+            ],
         )
-
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
