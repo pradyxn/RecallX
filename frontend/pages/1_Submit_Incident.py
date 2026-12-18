@@ -24,7 +24,11 @@ page_hero(
 
 api = get_api()
 try:
-    companies = get_companies_cached(\n        os.getenv("RECALLX_API_MODE", "mock").strip().lower(),\n        os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/"),\n        os.getenv("RECALLX_SHARED_ACCESS_TOKEN", ""),\n    )
+    companies = get_companies_cached(
+        os.getenv("RECALLX_API_MODE", "mock").strip().lower(),
+        os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/"),
+        os.getenv("RECALLX_SHARED_ACCESS_TOKEN", ""),
+    )
 except APIError:
     st.error("Company workspaces could not be loaded. Check the backend status and retry.")
     st.stop()
