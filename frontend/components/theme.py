@@ -124,7 +124,7 @@ def apply_theme(active_page: str = "Overview") -> None:
     mode = _mode()
     base_url = os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
     try:
-        companies = get_companies_cached(mode, base_url)
+        companies = get_companies_cached(mode, base_url, os.getenv("RECALLX_SHARED_ACCESS_TOKEN", ""))
     except APIError:
         companies = []
 
