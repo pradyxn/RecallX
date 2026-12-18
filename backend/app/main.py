@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import json
 import logging
+import secrets
 import time
 import uuid
 
@@ -54,6 +55,17 @@ async def request_observability(request: Request, call_next):
     ) else str(uuid.uuid4())
     request.state.request_id = request_id
     started = time.perf_counter()
+
+    shared_token = __import__("os").getenv("RECALLX_SHARED_ACCESS_TOKEN", "").strip()
+    if shared_token and request.url.path.startswith("/api/"):
+        supplied_token = request.headers.get("X-RecallX-Token", "")
+        if not secrets.compare_digest(supplied_token, shared_token):
+            response = create_error_response(
+                401,
+                "A valid RecallX access token is required.",
+            )
+            response.headers["X-Request-ID"] = request_id
+            return response
     status_code = 500
     try:
         response = await call_next(request)
