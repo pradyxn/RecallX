@@ -12,7 +12,7 @@ from backend.app.api.routes import incidents
 
 
 def _history_client(monkeypatch):
-    connection = sqlite3.connect(":memory:")
+    connection = sqlite3.connect(":memory:", check_same_thread=False)
     connection.row_factory = sqlite3.Row
     connection.execute(
         """
