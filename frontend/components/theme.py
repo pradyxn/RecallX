@@ -118,11 +118,10 @@ def _render_dock(active_page: str) -> None:
                         unsafe_allow_html=True,
                     )
                 else:
-                    st.page_link(
-                        target,
-                        label=label,
-                        icon=None,
-                        use_container_width=True,
+                    st.markdown(
+                        f'<a class="rx-dock-link" href="/{target}" target="_self">'
+                        f'{_svg_icon(icon_path)}<span>{escape(label)}</span></a>',
+                        unsafe_allow_html=True,
                     )
 
 
