@@ -69,11 +69,14 @@ def _retone_landing(source: str) -> str:
         "#9fb1a8": "#90ae91",
         "#4b6a5a": "#345d37",
         "#5b54a1": "#4f8a39",
+        "#6256d940": "rgba(109,201,32,.16)",
     }
     for old, new in palette.items():
         source = source.replace(old, new)
     source = source.replace("'Oxanium','Arial Narrow',sans-serif", "'Inter',sans-serif")
     source = source.replace("'Oxanium',sans-serif", "'Inter',sans-serif")
+    source = re.sub(r"\.arc\{[^{}]*\}", ".arc{display:none}", source)
+    source = re.sub(r"\.disc\{[^{}]*\}", ".disc{display:none}", source)
     # The persistent WebGL memory core replaces the old software torus canvases.
     source = re.sub(
         r'<canvas class="gl[^"]*"[^>]*></canvas>',
@@ -95,8 +98,14 @@ def _retone_landing(source: str) -> str:
       background: radial-gradient(ellipse, rgba(109,201,32,.09), transparent 68%);
       pointer-events: none;
     }
+    #recallx-landing-root nav .links { display:flex !important; gap:4px !important; flex:1; justify-content:space-around; }
+    #recallx-landing-root nav .links a { padding:8px 12px; border-radius:999px; color:#8eae91; font:500 .72rem 'Inter',sans-serif; white-space:nowrap; }
+    #recallx-landing-root nav .links a:hover { color:#e9f8e9; background:rgba(109,201,32,.12); }
     @media(max-width:720px) {
-      #recallx-landing-root nav { bottom: 8px !important; width: calc(100vw - 18px) !important; }
+      #recallx-landing-root nav { bottom: 8px !important; width: calc(100vw - 18px) !important; padding:5px 6px !important; }
+      #recallx-landing-root nav b { display:none; }
+      #recallx-landing-root nav .links { gap:0 !important; }
+      #recallx-landing-root nav .links a { padding:8px 7px; font-size:.61rem; }
     }
     @media(prefers-reduced-motion:reduce) {
       #recallx-landing-root nav { position: relative !important; bottom: auto !important; left: auto !important; transform: none !important; }
