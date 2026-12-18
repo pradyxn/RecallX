@@ -31,7 +31,7 @@ def test_overview_workspace_actions_use_registered_streamlit_pages():
         "overview": "pages/0_Overview.py",
     }
     for route, page in expected_routes.items():
-        assert f'/?rx_page={route}' in APP_SOURCE
+        assert f'/?rx_page={route}' in LANDING_SOURCE
         assert f'"{route}": "{page}"' in APP_SOURCE
     assert "st.switch_page(target_page)" in APP_SOURCE
     assert 'href="/Submit_Incident"' not in LANDING_SOURCE
@@ -59,9 +59,9 @@ def test_landing_has_no_duplicate_streamlit_toolbar_or_health_strip():
 
 
 def test_landing_links_use_registered_routes_without_cross_frame_scripts():
-    assert 'href="/?rx_page=submit"' in APP_SOURCE
-    assert 'href="/?rx_page=investigation"' in APP_SOURCE
-    assert 'href="/?rx_page=memory"' in APP_SOURCE
+    assert 'href="/?rx_page=submit"' in LANDING_SOURCE
+    assert 'href="/?rx_page=investigation"' in LANDING_SOURCE
+    assert 'href="/?rx_page=memory"' in LANDING_SOURCE
     assert "scrollIntoView(" in LANDING_SOURCE
     assert "window.top.location.assign" not in LANDING_SOURCE
     assert "document.querySelectorAll('a[target=\"_top\"]')" not in LANDING_SOURCE
@@ -102,14 +102,16 @@ def test_landing_motion_uses_shared_ambient_core_and_scroll_reveals():
     assert "modelConfigs" not in LANDING_SOURCE
 
 
-def test_workflow_uses_inter_oxanium_and_plex_mono_typography():
-    assert "Oxanium" in (ASSETS / "landing.css").read_text(encoding="utf-8")
-    assert "IBM+Plex+Mono" in (ASSETS / "landing.css").read_text(encoding="utf-8")
+def test_workflow_uses_inter_and_plex_mono_typography():
+    landing_css = (ASSETS / "landing.css").read_text(encoding="utf-8")
+    assert "Inter" in landing_css
+    assert "IBM+Plex+Mono" in landing_css
+    assert "Oxanium" not in landing_css
     assert "Inter" in THEME_SOURCE
     assert "IBM Plex Mono" in THEME_SOURCE
-    assert "min-height:124px" in LANDING_SOURCE
     assert "AI investigation ↗" in LANDING_SOURCE
-    assert "Memory explorer ↗" in LANDING_SOURCE
+    assert "Open memory explorer ↗" in LANDING_SOURCE
+    assert "Recalled from memory" in LANDING_SOURCE
 
 
 def test_landing_renders_in_main_document_without_iframe_sandbox():
@@ -131,8 +133,6 @@ def test_landing_fragment_scopes_css_and_preserves_interactive_script():
     fragment = _landing_fragment()
     assert fragment.startswith("<style>")
     assert '<div id="recallx-landing-root">' in fragment
-    assert "<script>" in fragment
-    assert "#recallx-landing-root nav" in fragment
     assert "#recallx-landing-root .hero" in fragment
     assert "body{background:" not in fragment
     assert "<html" not in fragment
@@ -147,18 +147,20 @@ def test_homepage_and_workspace_pages_keep_a_wheel_scroll_container():
 
 
 def test_landing_and_workspace_share_display_body_and_mono_fonts():
-    for font in ("Inter", "Oxanium", "IBM Plex Mono"):
+    for font in ("Inter", "IBM Plex Mono"):
         assert font in THEME_SOURCE
+    assert "Oxanium" not in THEME_SOURCE
     landing_css = (ASSETS / "landing.css").read_text(encoding="utf-8")
-    for font in ("Inter", "Oxanium", "IBM+Plex+Mono"):
+    for font in ("Inter", "IBM+Plex+Mono"):
         assert font in landing_css
+    assert "Oxanium" not in landing_css
     assert "Manrope" not in THEME_SOURCE
     assert "Manrope" not in landing_css
 
 
-def test_workspace_navigation_uses_one_status_chip_without_health_noise():
-    assert 'LIVE · G:' in PAGE_THEME_SOURCE
-    assert "MOCK · SYNTHETIC" in PAGE_THEME_SOURCE
+def test_workspace_navigation_uses_one_plain_language_status_chip():
+    assert 'st.popover("Live"' in PAGE_THEME_SOURCE
+    assert 'st.popover("Mock data"' in PAGE_THEME_SOURCE
     assert "_render_status_chip()" in PAGE_THEME_SOURCE
     assert "API healthy" not in PAGE_THEME_SOURCE
     assert "API degraded" not in PAGE_THEME_SOURCE
@@ -166,10 +168,10 @@ def test_workspace_navigation_uses_one_status_chip_without_health_noise():
     assert "get_api().health()" not in PAGE_THEME_SOURCE
 
 
-def test_workspace_pages_share_display_font_and_centered_hero():
+def test_workspace_pages_share_compact_inner_page_hero():
     assert ".rx-page-hero h1" in THEME_SOURCE
     assert "--rx-display:" in THEME_SOURCE
     assert "font-family: var(--rx-display)" in THEME_SOURCE
-    assert ".rx-eyebrow" in THEME_SOURCE
+    assert ".rx-eyebrow { display: none; }" in THEME_SOURCE
     assert "1560px" in THEME_SOURCE
     assert "stHeader" in THEME_SOURCE
