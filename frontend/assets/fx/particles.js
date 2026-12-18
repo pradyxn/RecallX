@@ -17,6 +17,7 @@
     }
     fx.renderer = renderer;
     fx.ready = true;
+    fx.pageShape = shape;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -29,13 +30,13 @@
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, .1, 100);
     camera.position.set(0, 0, 8.8);
-    const count = mobile ? 4000 : (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 ? 6500 : 16000);
+    const count = mobile ? 4000 : 14000;
     const positions = new Float32Array(count * 3);
     const targets = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
 
-    const page = (location.pathname + location.search).toLowerCase();
+    const page = (location.pathname + location.search + document.body.innerText.slice(0, 900)).toLowerCase();
     const shape = page.includes('submit') ? 'funnel' :
       page.includes('investigation') ? 'network' :
       page.includes('memory') ? 'cluster' :
@@ -141,7 +142,7 @@
     window.addEventListener('pointermove', onPointer, { passive: true });
 
     let last = 0;
-    const frameMs = 1000 / (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 ? 30 : 45);
+    const frameMs = 1000 / (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 ? 30 : 30);
     const tick = now => {
       if (fx.disposed || document.hidden) { fx.frame = 0; return; }
       if (now - last >= frameMs) {
@@ -181,12 +182,46 @@
     };
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
+    const routeObserver = new MutationObserver(() => {
+      const text = (location.pathname + location.search + document.body.innerText.slice(0, 900)).toLowerCase();
+      const nextShape = text.includes('investigation') ? 'network' :
+        text.includes('memory') ? 'cluster' :
+        text.includes('submit') ? 'funnel' :
+        text.includes('overview') ? 'ring' : 'core';
+      if (fx.pageShape === nextShape) return;
+      fx.pageShape = nextShape;
+      for (let i = 0; i < count; i += 1) {
+        const angle = (i / count) * Math.PI * 2;
+        let tx = 0, ty = 0, tz = 0;
+        if (nextShape === 'ring') {
+          const radius = 1.42 + (Math.random() - .5) * .06;
+          tx = Math.cos(angle) * radius; ty = Math.sin(angle) * radius; tz = (Math.random() - .5) * .12;
+        } else if (nextShape === 'funnel') {
+          const radius = .24 + (i / count) * 1.42;
+          tx = Math.cos(angle * 5) * radius; ty = (i / count - .5) * 2.8; tz = Math.sin(angle * 5) * radius;
+        } else if (nextShape === 'network') {
+          const arm = i % 5, a = arm / 5 * Math.PI * 2, d = .3 + Math.random() * 1.55;
+          tx = Math.cos(a) * d; ty = Math.sin(a) * d; tz = (Math.random() - .5) * .65;
+        } else if (nextShape === 'cluster') {
+          const cluster = i % 4, a = cluster * Math.PI / 2, d = .28 + Math.random() * .58;
+          tx = Math.cos(a) * 1.08 + Math.cos(angle) * d; ty = Math.sin(a) * .72 + Math.sin(angle) * d; tz = (Math.random() - .5) * .6;
+        } else {
+          const radius = 1.05 + Math.random() * .46;
+          tx = Math.cos(angle) * radius; ty = Math.sin(angle) * radius; tz = (Math.random() - .5) * .85;
+        }
+        targets.set([tx, ty, tz], i * 3);
+      }
+      geometry.attributes.aTarget.needsUpdate = true;
+      material.uniforms.uTint.value.set(nextShape === 'cluster' ? '#55d993' : '#6dc920');
+    });
+    routeObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
     fx.dispose = () => {
       fx.disposed = true;
       if (fx.frame) cancelAnimationFrame(fx.frame);
       window.removeEventListener('pointermove', onPointer);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
+      routeObserver.disconnect();
       geometry.dispose(); material.dispose(); renderer.dispose();
       renderer.domElement.remove();
     };
