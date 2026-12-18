@@ -533,7 +533,7 @@ hr { border-color: rgba(120,255,140,.12) !important; }
 
 
 /* One document scroll surface; no content may sit beneath the fixed dock. */
-html, body { overflow-y: auto !important; scrollbar-width: thin; scrollbar-color: #376b2d transparent; }
+html, body { overflow-y: visible !important; scrollbar-width: thin; scrollbar-color: #376b2d transparent; }
 [data-testid="stMain"], [data-testid="stAppViewContainer"], [data-testid="stMainBlockContainer"] { overflow-y: visible !important; }
 [data-testid="stHeaderActionElements"], a.anchor, [data-testid="stHeaderActionElements"] a { display: none !important; }
 .st-key-rxdock [data-testid="stPageLink"] a { min-height: 44px !important; }
