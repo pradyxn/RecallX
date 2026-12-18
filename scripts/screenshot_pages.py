@@ -98,9 +98,10 @@ def main() -> int:
             for viewport_name, (width, height) in VIEWPORTS.items():
                 for page_name, url in PAGES.items():
                     page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
-                    page.on("console", lambda message, vn=viewport_name, pn=page_name:
+                    def collect_console(message, vn=viewport_name, pn=page_name):
+                        if message.type in {"error", "warning"}:
                             errors.append({"viewport": vn, "page": pn, "type": message.type, "text": message.text})
-                            if message.type == "error" else None)
+                    page.on("console", collect_console)
                     page.on("pageerror", lambda error, vn=viewport_name, pn=page_name:
                             errors.append({"viewport": vn, "page": pn, "type": "pageerror", "text": str(error)}))
                     page.goto(url, wait_until="domcontentloaded", timeout=45000)
