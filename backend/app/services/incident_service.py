@@ -7,7 +7,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 from datetime import datetime, timezone
-from typing import Mapping, Protocol
+from typing import Callable, Mapping, Protocol
 
 from backend.app.db.database import get_connection
 from backend.app.models.domain import (
@@ -330,8 +330,11 @@ class IncidentService:
         self,
         incident_id: str,
         request: InvestigateIncidentRequest,
+        progress_callback: Callable[[str], None] | None = None,
     ) -> InvestigateIncidentResponse:
 
+        if progress_callback:
+            progress_callback("sanitizing")
         incident = self._load_incident(incident_id)
 
         warnings = []
@@ -339,6 +342,9 @@ class IncidentService:
         memory_context = []
 
         # 1. Recall only when explicitly enabled.
+
+        if progress_callback:
+            progress_callback("recalling_memory")
 
         if request.memory_enabled:
 
@@ -429,6 +435,9 @@ class IncidentService:
 
         # 2. Ask Groq to analyze the incident.
 
+        if progress_callback:
+            progress_callback("analysing")
+
         try:
             investigation = (
                 self._get_groq_engine().analyze_investigation(
@@ -447,6 +456,9 @@ class IncidentService:
             ) from exc
 
         analysis = investigation.analysis
+
+        if progress_callback:
+            progress_callback("ranking_hypotheses")
 
         # 3. Save analysis and recommendations together.
 
