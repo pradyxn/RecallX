@@ -75,9 +75,13 @@ def main() -> int:
     env.pop("GROQ_API_KEY", None)
     env.pop("HINDSIGHT_API_KEY", None)
     env.pop("RECALLX_SHARED_ACCESS_TOKEN", None)
+    backend_env = env.copy()
+    backend_env["RECALLX_API_MODE"] = "mock"
+    frontend_env = env.copy()
+    frontend_env["RECALLX_API_MODE"] = "real"
     backend = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "backend.app.main:app", "--host", "127.0.0.1", "--port", "8000"],
-        cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
+        cwd=ROOT, env=backend_env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
     )
     frontend = None
     errors: list[dict[str, str]] = []
@@ -90,7 +94,7 @@ def main() -> int:
             [sys.executable, "-m", "streamlit", "run", "frontend/app.py",
              "--server.address=127.0.0.1", "--server.port=8501",
              "--server.headless=true", "--browser.gatherUsageStats=false"],
-            cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
+            cwd=ROOT, env=frontend_env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
         )
         wait_http(PAGES["landing"], frontend)
         with sync_playwright() as playwright:
