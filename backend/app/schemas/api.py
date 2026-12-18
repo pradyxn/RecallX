@@ -345,6 +345,7 @@ class IncidentHistoryItem(APIModel):
     service_name: str
     environment: str
     created_at: str
+    severity: Literal["critical", "high", "medium", "low"] | None = None
 
     status: Literal[
         "submitted", "investigated", "resolved", "unresolved"
@@ -353,6 +354,7 @@ class IncidentHistoryItem(APIModel):
 
 class IncidentHistoryResponse(APIModel):
     items: list[IncidentHistoryItem]
+    total: int = 0
 
 
 # --------------------------------------------------
