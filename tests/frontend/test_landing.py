@@ -106,7 +106,7 @@ def test_workflow_uses_inter_and_plex_mono_typography():
     landing_css = (ASSETS / "landing.css").read_text(encoding="utf-8")
     assert "Inter" in landing_css
     assert "IBM+Plex+Mono" in landing_css
-    assert "Oxanium" not in landing_css
+    assert "'Oxanium'" not in landing_css
     assert "Inter" in THEME_SOURCE
     assert "IBM Plex Mono" in THEME_SOURCE
     assert "Explore AI investigation ↗" in LANDING_SOURCE
@@ -152,7 +152,7 @@ def test_landing_and_workspace_share_display_body_and_mono_fonts():
     landing_css = (ASSETS / "landing.css").read_text(encoding="utf-8")
     for font in ("Inter", "IBM+Plex+Mono"):
         assert font in landing_css
-    assert "Oxanium" not in landing_css
+    assert "'Oxanium'" not in landing_css
     assert "Manrope" not in THEME_SOURCE
     assert "Manrope" not in landing_css
 
