@@ -16,8 +16,6 @@
       return;
     }
     fx.renderer = renderer;
-    fx.ready = true;
-    fx.pageShape = shape;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -41,6 +39,8 @@
       page.includes('investigation') ? 'network' :
       page.includes('memory') ? 'cluster' :
       page.includes('overview') ? 'ring' : 'core';
+    fx.ready = true;
+    fx.pageShape = shape;
 
     for (let i = 0; i < count; i += 1) {
       const u = Math.random() * Math.PI * 2;
