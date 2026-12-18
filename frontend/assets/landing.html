@@ -1,9 +1,13 @@
-<canvas id="dust" aria-hidden="true"></canvas>
-<nav aria-label="Primary"><b>RecallX</b><span class="links"><a href="#top">Overview</a><a href="#memory">Memory</a><a href="#how">How it works</a><a href="#platform">Platform</a></span><a class="btn p" href="/?rx_page=submit" target="_top">Submit incident</a></nav>
 <header class="hero wrap" id="top"><h1>Every incident leaves<br>a <span>smarter team</span> behind.</h1><p>Investigate production incidents with AI, recall what your team has already verified, and keep every decision with an engineer.</p>
 <div class="cta"><a class="btn p" href="/?rx_page=investigation" target="_top">Open investigation</a><a class="btn" href="/?rx_page=memory" target="_top">Explore memory</a></div></header>
-<div class="stage"><div class="arc"></div><div class="wrap"><div class="app" id="stage"><div class="side"><a class="sideitem" href="/?rx_page=overview" target="_top">Overview</a><a class="sideitem" href="/?rx_page=submit" target="_top">Incidents</a><a class="sideitem" href="/?rx_page=investigation" target="_top">Investigation</a><a class="sideitem" href="/?rx_page=memory" target="_top">Memory</a></div>
-<div class="main"><div class="tile">Sanitized logs<div class="sk"></div><div class="sk" style="width:60%"></div></div><div class="tile">Recalled history<div class="sk"></div><div class="sk" style="width:75%"></div></div><div class="tile">Engineer outcome<div class="sk"></div><div class="sk" style="width:45%"></div></div>
+<section class="rx-product-moment reveal" aria-label="RecallX product preview">
+  <div class="rx-product-grid">
+    <article><span class="rx-product-kicker">Signal intake</span><strong>Sanitized log stream</strong><code>[REDACTED_EMAIL] · upstream timeout · retry budget exceeded</code></article>
+    <article><span class="rx-product-kicker">AI analysis</span><strong>Possible cause · unconfirmed</strong><p>Connection pool saturation following deployment.</p></article>
+    <article><span class="rx-product-kicker">Organizational memory</span><strong>Recalled from memory</strong><p>Previous engineer-verified resolution: restore pool headroom and validate connection reuse.</p></article>
+  </div>
+</section>
+<div class="tile">Recalled history<div class="sk"></div><div class="sk" style="width:75%"></div></div><div class="tile">Engineer outcome<div class="sk"></div><div class="sk" style="width:45%"></div></div>
 <div class="tile wide">Possible causes, unconfirmed<div class="sk"></div><div class="sk" style="width:80%"></div><div class="sk" style="width:65%"></div></div><div class="tile">Recommendations<div class="sk"></div><div class="sk" style="width:70%"></div></div></div></div><p class="note">Illustrative preview</p></div></div>
 <div class="run" aria-hidden="true"><div>Recall. Investigate. Verify. Learn. Recall. Investigate. Verify. Learn. </div></div>
 <div class="wrap">
@@ -14,4 +18,6 @@
 <div class="card"><h3>Memory on or off</h3><p>Compare an investigation with and without past experience.</p></div>
 <div class="card"><h3>Verified outcomes</h3><p>Record what worked, what failed and why.</p></div>
 <div class="card"><h3>Decision support</h3><p>Causes stay unconfirmed until an engineer verifies them.</p></div></div></section>
-<div class="end reveal"><canvas class="gl disc" aria-hidden="true"></canvas><canvas class="gl disc" aria-hidden="true"></canvas><h2>Remember. <span style="color:#b7a7ff">Resolve.</span></h2><div class="cta"><a class="btn p" href="/?rx_page=submit" target="_top">Submit incident ↗</a><a class="btn" href="/?rx_page=investigation" target="_top">AI investigation ↗</a><a class="btn" href="/?rx_page=memory" target="_top">Memory explorer ↗</a></div></div></div>
+<section class="rx-principles reveal"><h2>It remembers. It investigates. You decide.</h2><div class="rx-principle-grid"><article><h3>It remembers</h3><p>Company-scoped verified outcomes, not just raw incident text.</p></article><article><h3>It investigates</h3><p>Sanitized evidence becomes ranked hypotheses and actionable checks.</p></article><article><h3>You decide</h3><p>An engineer verifies the cause and records the observed outcome.</p></article></div></section>
+<section class="end reveal"><h2>Remember. <span>Resolve.</span></h2><div class="cta"><a class="btn p" href="/?rx_page=submit" target="_top">Submit an incident</a><a class="btn" href="/?rx_page=investigation" target="_top">Open investigation</a><a class="btn" href="/?rx_page=memory" target="_top">Search memory</a></div></section>
+<footer class="rx-footer"><b>RECALL<span>X</span></b><nav aria-label="Footer"><a href="/?rx_page=overview" target="_top">Overview</a><a href="/?rx_page=submit" target="_top">Submit</a><a href="/?rx_page=investigation" target="_top">Investigate</a><a href="/?rx_page=memory" target="_top">Memory</a></nav><p>Incident response with organizational memory. All demo incidents are synthetic.</p></footer>
