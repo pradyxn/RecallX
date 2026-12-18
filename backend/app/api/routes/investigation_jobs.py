@@ -23,6 +23,7 @@ _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="recallx-invest
 _lock = threading.RLock()
 _jobs: dict[str, dict] = {}
 _MAX_RETAINED_JOBS = 200
+_MAX_ACTIVE_JOBS = 8
 
 STAGE_PROGRESS = {
     "queued": 0,
@@ -166,6 +167,17 @@ def start_investigation_job(
         raise HTTPException(status_code=404, detail="Incident not found.") from None
 
     _prune_completed_jobs()
+    with _lock:
+        active_count = sum(
+            1 for job in _jobs.values()
+            if job.get("status") in {"queued", "running", "cancel_requested"}
+        )
+        if active_count >= _MAX_ACTIVE_JOBS:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="RecallX is handling the maximum number of concurrent investigations. Retry shortly.",
+            )
+
     job_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
     job = {
