@@ -159,7 +159,8 @@ The Streamlit process uses:
 | Variable | Purpose |
 |---|---|
 | `FRONTEND_BACKEND_URL` | FastAPI base URL |
-| `RECALLX_API_MODE` | Frontend mode: `mock` or `real` |\n| `RECALLX_SHARED_ACCESS_TOKEN` | Optional shared access token sent as `X-RecallX-Token`; use the same value in the backend and frontend environments. Leave unset to keep local API authentication disabled. |
+| `RECALLX_API_MODE` | Frontend mode: `mock` or `real` |
+| `RECALLX_SHARED_ACCESS_TOKEN` | Optional shared access token sent as `X-RecallX-Token`; use the same value in the backend and frontend environments. Leave unset to keep local API authentication disabled. |
 
 The backend's `RECALLX_API_MODE` accepts `mock` or `live`. These are process-specific settings: run the backend and frontend in separate terminals. Keep Groq/Hindsight credentials and bank IDs in the backend environment only. The frontend may receive only the optional shared API access token; it must never receive provider credentials or bank IDs. Do not load the root `.env` into the Streamlit process.
 
@@ -212,7 +213,25 @@ RECALLX_API_MODE=mock streamlit run frontend/app.py
 
 Mock mode simulates submission, investigation, company-scoped memory, feedback, and Memory Explorer state in the Streamlit session. It is labelled as mock/demo data. Mock results are not Groq output or actual Hindsight retrieval/retention, and in-memory mock state resets when the session or process is recreated.
 
-## Local development and container deployment\n\nRun both services with the development launcher:\n\n```bash\nmake dev\n```\n\nThe launcher starts FastAPI and Streamlit as separate processes. For a containerized setup, configure a backend-only `.env.backend` file and a frontend-only `.env.frontend` file, then run:\n\n```bash\ndocker compose up --build\n```\n\nThe frontend container receives `FRONTEND_BACKEND_URL`, `RECALLX_API_MODE=real`, and optionally `RECALLX_SHARED_ACCESS_TOKEN`. The backend container receives Groq/Hindsight credentials, bank IDs, database path, and the same optional shared token. SQLite data is stored in the named Docker volume.\n\nThe investigation-job polling store is process-local; active job IDs are lost if the FastAPI container restarts. SQLite incident and feedback records remain persistent. Use a shared job store before running multiple backend replicas.\n\n## Synthetic demonstration workflow
+## Local development and container deployment
+
+Run both services with the development launcher:
+
+```bash
+make dev
+```
+
+The launcher starts FastAPI and Streamlit as separate processes. For a containerized setup, configure a backend-only `.env.backend` file and a frontend-only `.env.frontend` file, then run:
+
+```bash
+docker compose up --build
+```
+
+The frontend container receives `FRONTEND_BACKEND_URL`, `RECALLX_API_MODE=real`, and optionally `RECALLX_SHARED_ACCESS_TOKEN`. The backend container receives Groq/Hindsight credentials, bank IDs, database path, and the same optional shared token. SQLite data is stored in the named Docker volume.
+
+The investigation-job polling store is process-local; active job IDs are lost if the FastAPI container restarts. SQLite incident and feedback records remain persistent. Use a shared job store before running multiple backend replicas.
+
+## Synthetic demonstration workflow
 
 Canonical fixtures are stored in [`data/demo_incidents/`](data/demo_incidents/):
 
