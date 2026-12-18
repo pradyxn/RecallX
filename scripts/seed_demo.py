@@ -6,6 +6,7 @@ available. This script never writes directly to SQLite or Hindsight.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -30,7 +31,20 @@ def request_json(client: httpx.Client, method: str, path: str, **kwargs) -> dict
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Seed the canonical synthetic RecallX scenarios.")
+    parser.add_argument(
+        "--intake-only",
+        action="store_true",
+        help="Create four incident records without running AI or retaining memory.",
+    )
+    args = parser.parse_args()
     mode = os.getenv("RECALLX_API_MODE", "mock").lower()
+    if os.getenv("RECALLX_ENABLE_DEMO_SEED", "false").strip().lower() != "true":
+        print(
+            "Refusing to seed: set RECALLX_ENABLE_DEMO_SEED=true explicitly.",
+            file=sys.stderr,
+        )
+        return 2
     if mode != "real":
         print("Refusing to seed: set RECALLX_API_MODE=real. The mock API is in-memory and does not persist across processes.", file=sys.stderr)
         return 2
@@ -43,6 +57,19 @@ def main() -> int:
         health = request_json(client, "GET", "/healthz")
         if health.get("status") != "ok":
             raise RuntimeError("FastAPI health check did not return status=ok.")
+        # Seeding is allowed only when both company scopes are empty.
+        for company_id in ("technova", "cloudworks"):
+            existing = request_json(
+                client,
+                "GET",
+                f"/api/v1/companies/{company_id}/incidents",
+                params={"limit": 1},
+            )
+            if existing.get("items"):
+                raise RuntimeError(
+                    f"Refusing to seed: {company_id} already contains incident records."
+                )
+
         for index, item in enumerate(manifest["incidents"], start=1):
             log_text = (DATA_DIR / item["file"]).read_text(encoding="utf-8")
             created = request_json(client, "POST", "/api/v1/incidents", json={
@@ -56,6 +83,8 @@ def main() -> int:
             incident = created["incident"]
             incident_id = incident["id"]
             print(f"[{index}/4] submitted {item['title']} ({incident_id})")
+            if args.intake_only:
+                continue
 
             investigation = request_json(client, "POST", f"/api/v1/incidents/{incident_id}/investigate", json={"memory_enabled": True})
             recommendations = investigation.get("recommendations", [])
@@ -100,7 +129,16 @@ def main() -> int:
                 }
             saved = request_json(client, "POST", f"/api/v1/incidents/{incident_id}/feedback", json=feedback)
             print(f"  feedback={saved.get('outcome')} memory_retained={saved.get('memory_retained')}")
-    print("Demo seed requests completed through the public API. Verify actual Hindsight retention in Memory Explorer before the presentation.")
+    if args.intake_only:
+        print(
+            "Four synthetic incident records loaded through the public API. "
+            "No AI investigation or Hindsight retention was triggered."
+        )
+    else:
+        print(
+            "Demo seed requests completed through the public API. "
+            "Verify actual Hindsight retention in Memory Explorer before the presentation."
+        )
     return 0
 
 
