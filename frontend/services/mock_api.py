@@ -59,6 +59,7 @@ class MockAPI:
         self.recommendations: dict[str, dict] = {}
         self.feedback: list[dict] = []
         self.memories: list[dict] = []
+        self.investigation_jobs: dict[str, dict] = {}
 
     def health(self) -> dict:
         return {"status": "ok", "version": "1.0.0"}
@@ -200,6 +201,68 @@ class MockAPI:
             "recommendations": recommendations,
             "warnings": ["DEMO/MOCK DATA: analysis and memory retrieval are simulated."] ,
         }
+
+    def start_investigation_job(self, incident_id: str, payload: dict) -> dict:
+        """Simulate an asynchronous investigation without presenting it as live AI."""
+        if incident_id not in self.incidents:
+            raise APIError("Incident not found.", 404, "NOT_FOUND")
+        job_id = str(uuid4())
+        result = self.investigate(incident_id, payload)
+        stages = [
+            ("sanitizing", 12),
+            ("recalling_memory", 34),
+            ("analysing", 58),
+            ("ranking_hypotheses", 86),
+            ("complete", 100),
+        ]
+        self.investigation_jobs[job_id] = {
+            "job_id": job_id,
+            "incident_id": incident_id,
+            "status": "running",
+            "stage": "sanitizing",
+            "progress": 12,
+            "memory_enabled": bool(payload.get("memory_enabled")),
+            "result": result,
+            "error": None,
+            "stages": stages,
+            "stage_index": 0,
+            "created_at": _now(),
+            "updated_at": _now(),
+        }
+        return self.get_investigation_job(job_id)
+
+    def get_investigation_job(self, job_id: str) -> dict:
+        """Advance one synthetic stage per poll; all output remains visibly mock."""
+        job = self.investigation_jobs.get(job_id)
+        if job is None:
+            raise APIError("Investigation job not found.", 404, "NOT_FOUND")
+        if job["status"] == "running":
+            job["stage_index"] = min(job["stage_index"] + 1, len(job["stages"]) - 1)
+            stage, progress = job["stages"][job["stage_index"]]
+            job["stage"] = stage
+            job["progress"] = progress
+            if stage == "complete":
+                job["status"] = "complete"
+            job["updated_at"] = _now()
+        return {
+            key: deepcopy(value)
+            for key, value in job.items()
+            if key not in {"stages", "stage_index"}
+        }
+
+    def cancel_investigation_job(self, job_id: str) -> dict:
+        """Cancel a synthetic job before exposing its simulated result."""
+        job = self.investigation_jobs.get(job_id)
+        if job is None:
+            raise APIError("Investigation job not found.", 404, "NOT_FOUND")
+        if job["status"] != "complete":
+            job["status"] = "cancelled"
+            job["stage"] = "cancelled"
+            job["progress"] = 100
+            job["result"] = None
+            job["error"] = "Mock investigation cancelled."
+            job["updated_at"] = _now()
+        return self.get_investigation_job(job_id)
 
     def submit_feedback(self, incident_id: str, payload: dict) -> dict:
         incident = self.incidents.get(incident_id)
