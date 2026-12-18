@@ -17,7 +17,8 @@ from frontend.services.api_client import (
 
 ROOT = Path(__file__).resolve().parents[2]
 _CSS_PATH = ROOT / "frontend" / "assets" / "recallx.css"
-_FX_PATH = ROOT / "frontend" / "assets" / "fx" / "particles.js"\n_PALETTE_PATH = ROOT / "frontend" / "assets" / "fx" / "palette.js"
+_FX_PATH = ROOT / "frontend" / "assets" / "fx" / "particles.js"
+_PALETTE_PATH = ROOT / "frontend" / "assets" / "fx" / "palette.js"
 
 PAGES = (
     ("Home", "app.py", "⌂"),
@@ -40,12 +41,18 @@ def _read_fx() -> str:
     return _FX_PATH.read_text(encoding="utf-8") if _FX_PATH.exists() else ""
 
 
+@st.cache_resource(show_spinner=False)
+def _read_palette() -> str:
+    """Read the keyboard palette runtime once for the life of the process."""
+    return _PALETTE_PATH.read_text(encoding="utf-8") if _PALETTE_PATH.exists() else ""
+
+
 def inject_assets() -> None:
-    """Install global styling and the guarded, persistent ambient particle layer."""
+    """Install shared styling and guarded browser interaction assets."""
     st.markdown(f"<style>{_read_css()}</style>", unsafe_allow_html=True)
-    script = _read_fx()
-    if script:
-        st.html(f"<script>{script}</script>", unsafe_allow_javascript=True)
+    for script in (_read_fx(), _read_palette()):
+        if script:
+            st.html(f"<script>{script}</script>", unsafe_allow_javascript=True)
 
 
 def _mode() -> str:
@@ -65,6 +72,7 @@ def _render_status_chip() -> None:
         health = get_health_cached(
             mode,
             os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/"),
+            os.getenv("RECALLX_SHARED_ACCESS_TOKEN", ""),
         )
         groq_state = _service_state(health.get("groq"))
         hindsight_state = _service_state(health.get("hindsight"))
