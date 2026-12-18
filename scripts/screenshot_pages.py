@@ -106,6 +106,14 @@ def main() -> int:
                             errors.append({"viewport": vn, "page": pn, "type": "pageerror", "text": str(error)}))
                     page.goto(url, wait_until="domcontentloaded", timeout=45000)
                     page.wait_for_timeout(1800)
+                    if page_name == "landing":
+                        page.evaluate("window.scrollTo(0, 0)")
+                    if page_name != "landing":
+                        page.wait_for_timeout(250)
+                    overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+                    if overflow:
+                        errors.append({"viewport": viewport_name, "page": page_name, "type": "horizontal-overflow", "text": "document width exceeds viewport"})
+
                     safe_name = f"{page_name}-{viewport_name}"
                     above = OUT / f"{safe_name}-viewport.png"
                     full = OUT / f"{safe_name}-full.png"
