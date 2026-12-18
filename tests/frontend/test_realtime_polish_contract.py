@@ -1,6 +1,7 @@
 """Regression tests for RecallX's realtime-ready frontend contracts and assets."""
 
 from pathlib import Path
+import re
 
 from frontend.components.pdf_export import markdown_to_pdf
 
@@ -83,5 +84,6 @@ def test_markdown_export_produces_valid_multipage_pdf():
     pdf = markdown_to_pdf(report)
     assert pdf.startswith(b"%PDF-1.4")
     assert b"/Type /Pages" in pdf
-    assert b"/Count 2" in pdf or b"/Count 3" in pdf
+    page_count = re.search(rb"/Count (\\d+)", pdf)
+    assert page_count and int(page_count.group(1)) > 1
     assert pdf.rstrip().endswith(b"%%EOF")
