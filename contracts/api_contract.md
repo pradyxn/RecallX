@@ -4,7 +4,8 @@
 
 **Base URL:** `http://127.0.0.1:8000`  
 **API prefix:** `/api/v1`  
-**Content type:** JSON unless otherwise stated.\n**Optional authentication:** When `RECALLX_SHARED_ACCESS_TOKEN` is configured on the backend, API requests (except `/healthz`) must include `X-RecallX-Token`. Authentication is disabled by default. The shared token is not a Groq or Hindsight credential.
+**Content type:** JSON unless otherwise stated.
+**Optional authentication:** When `RECALLX_SHARED_ACCESS_TOKEN` is configured on the backend, API requests (except `/healthz`) must include `X-RecallX-Token`. Authentication is disabled by default. The shared token is not a Groq or Hindsight credential.
 
 ## 1. Company model
 
@@ -94,9 +95,16 @@ Response `200`:
 ```json
 {
   "status": "ok",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "mode": "live",
+  "db": { "status": "ok" },
+  "groq": { "status": "configured" },
+  "hindsight": { "status": "configured" },
+  "checked_at": "ISO-8601"
 }
 ```
+
+`db.status` is `ok` or `unavailable`; provider status is `configured` or `missing`. This endpoint reports readiness/configuration only and never returns credentials or memory-bank IDs.
 
 ### `GET /api/v1/companies`
 
