@@ -427,6 +427,130 @@ def test_rejected_without_reason_returns_422(
 # UNKNOWN RECOMMENDATION
 # --------------------------------------------------
 
+
+
+# --------------------------------------------------
+# FEEDBACK PRIVACY REGRESSION TESTS
+# --------------------------------------------------
+
+def test_feedback_is_sanitized_before_sqlite_and_hindsight(
+    client,
+    feedback_setup,
+):
+    service, hindsight, incident_id, recommendation_id = feedback_setup
+
+    class RedactingScanner:
+        def sanitize(self, text):
+            return SimpleNamespace(
+                sanitized_text=text.replace(
+                    "PRIVATE_VALUE",
+                    "[REDACTED]",
+                ),
+                redactions_by_type={"test_secret": 1},
+                total_redactions=1,
+            )
+
+    service.privacy_scanner = RedactingScanner()
+
+    captured = {}
+
+    def capture_feedback(incident, feedback, recommendation):
+        captured["feedback"] = feedback
+        hindsight.retention_calls += 1
+        return True
+
+    hindsight.retain_feedback = capture_feedback
+
+    response = client.post(
+        f"/api/v1/incidents/{incident_id}/feedback",
+        json={
+            "recommendation_id": recommendation_id,
+            "outcome": "confirmed_success",
+            "reason": "PRIVATE_VALUE reason",
+            "confirmed_root_cause": "PRIVATE_VALUE root cause",
+            "resolution": "PRIVATE_VALUE resolution",
+            "modified_recommendation": "PRIVATE_VALUE recommendation",
+        },
+    )
+
+    assert response.status_code == 200
+
+    expected = {
+        "reason": "[REDACTED] reason",
+        "confirmed_root_cause": "[REDACTED] root cause",
+        "resolution": "[REDACTED] resolution",
+        "modified_recommendation": "[REDACTED] recommendation",
+    }
+
+    with get_connection() as connection:
+        saved = connection.execute(
+            """
+            SELECT reason, confirmed_root_cause, resolution,
+                   modified_recommendation
+            FROM feedback
+            WHERE incident_id = ?
+            """,
+            (incident_id,),
+        ).fetchone()
+
+        incident = connection.execute(
+            """
+            SELECT confirmed_root_cause, resolution
+            FROM incidents
+            WHERE id = ?
+            """,
+            (incident_id,),
+        ).fetchone()
+
+    assert dict(saved) == expected
+    assert incident["confirmed_root_cause"] == expected["confirmed_root_cause"]
+    assert incident["resolution"] == expected["resolution"]
+
+    retained_feedback = captured["feedback"]
+
+    for field, value in expected.items():
+        assert getattr(retained_feedback, field) == value
+
+    assert "PRIVATE_VALUE" not in str(dict(saved))
+    assert hindsight.retention_calls == 1
+
+
+def test_feedback_is_not_saved_when_privacy_scanner_fails(
+    client,
+    feedback_setup,
+):
+    service, hindsight, incident_id, recommendation_id = feedback_setup
+
+    def failing_scanner(text):
+        raise RuntimeError("Simulated privacy scanner failure")
+
+    service.privacy_scanner.sanitize = failing_scanner
+
+    response = client.post(
+        f"/api/v1/incidents/{incident_id}/feedback",
+        json={
+            "recommendation_id": recommendation_id,
+            "outcome": "rejected",
+            "reason": "Sensitive feedback that must not be saved.",
+        },
+    )
+
+    assert response.status_code == 503
+    assert "Simulated privacy scanner failure" not in response.text
+
+    with get_connection() as connection:
+        saved = connection.execute(
+            """
+            SELECT id
+            FROM feedback
+            WHERE incident_id = ?
+            """,
+            (incident_id,),
+        ).fetchall()
+
+    assert saved == []
+    assert hindsight.retention_calls == 0
+
 def test_unknown_recommendation_returns_404(
     client,
     feedback_setup,

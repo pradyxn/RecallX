@@ -188,6 +188,12 @@ def submit_incident_feedback(
             detail="Recommendation not found for this incident.",
         ) from None
 
+    except PrivacyScanFailure:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Privacy scanning failed. Feedback was not saved.",
+        ) from None
+
     except FeedbackPersistenceError:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

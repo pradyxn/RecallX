@@ -594,6 +594,53 @@ class IncidentService:
 
         outcome = FeedbackOutcome(request.outcome)
 
+        # Privacy scanning must happen before feedback persistence.
+        try:
+            def sanitize_feedback_field(value):
+                if value is None:
+                    return None
+
+                result = self.privacy_scanner.sanitize(value)
+                sanitized = result.sanitized_text
+                counts = result.redactions_by_type
+                total = result.total_redactions
+
+                if not isinstance(sanitized, str) or not sanitized.strip():
+                    raise ValueError("Invalid sanitized feedback.")
+
+                if (
+                    not isinstance(total, int)
+                    or isinstance(total, bool)
+                    or total < 0
+                    or not isinstance(counts, Mapping)
+                ):
+                    raise ValueError("Invalid redaction metadata.")
+
+                for kind, count in counts.items():
+                    if (
+                        not isinstance(kind, str)
+                        or not isinstance(count, int)
+                        or isinstance(count, bool)
+                        or count < 0
+                    ):
+                        raise ValueError("Invalid redaction metadata.")
+
+                return sanitized
+
+            sanitized_reason = sanitize_feedback_field(request.reason)
+            sanitized_root_cause = sanitize_feedback_field(
+                request.confirmed_root_cause
+            )
+            sanitized_resolution = sanitize_feedback_field(request.resolution)
+            sanitized_modified_recommendation = sanitize_feedback_field(
+                request.modified_recommendation
+            )
+
+        except Exception:
+            raise PrivacyScanFailure(
+                "Privacy scanning failed. Feedback was not saved."
+            ) from None
+
         feedback_id = generate_id()
         created_at = current_timestamp()
 
@@ -603,10 +650,10 @@ class IncidentService:
             recommendation_id=request.recommendation_id,
             outcome=outcome,
             created_at=created_at,
-            reason=request.reason,
-            confirmed_root_cause=request.confirmed_root_cause,
-            resolution=request.resolution,
-            modified_recommendation=request.modified_recommendation,
+            reason=sanitized_reason,
+            confirmed_root_cause=sanitized_root_cause,
+            resolution=sanitized_resolution,
+            modified_recommendation=sanitized_modified_recommendation,
             memory_retention_status=MemoryRetentionStatus.PENDING,
         )
 
@@ -676,8 +723,8 @@ class IncidentService:
                         WHERE id = ?
                         """,
                         (
-                            request.confirmed_root_cause,
-                            request.resolution,
+                            sanitized_root_cause,
+                            sanitized_resolution,
                             incident_id,
                         ),
                     )
