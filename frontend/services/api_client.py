@@ -190,6 +190,19 @@ class HTTPAPIClient:
             json=payload,
         )
 
+    def start_investigation_job(self, incident_id: str, payload: dict) -> dict:
+        return self._request(
+            "POST",
+            f"/api/v1/incidents/{incident_id}/investigate/jobs",
+            json=payload,
+        )
+
+    def get_investigation_job(self, job_id: str) -> dict:
+        return self._request("GET", f"/api/v1/investigations/{job_id}")
+
+    def cancel_investigation_job(self, job_id: str) -> dict:
+        return self._request("POST", f"/api/v1/investigations/{job_id}/cancel")
+
     def submit_feedback(self, incident_id: str, payload: dict) -> dict:
         return self._request(
             "POST",
