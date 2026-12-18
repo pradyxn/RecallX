@@ -9,6 +9,7 @@ import streamlit as st
 from frontend.components.theme import apply_theme, page_hero
 from frontend.components.ui import empty_state, glass_card
 from frontend.components.presentation import memory_display_allowed, outcome_label, severity_label
+from frontend.components.pdf_export import markdown_to_pdf
 from frontend.services.api_client import APIError, get_api, list_company_incidents
 
 
@@ -433,5 +434,12 @@ if investigation and investigation.get("incident_id") == selected_id:
         data=report.encode("utf-8"),
         file_name=f"recallx-postmortem-{selected_id[:8]}.md",
         mime="text/markdown",
+        use_container_width=True,
+    )
+    st.download_button(
+        "Download report (.pdf)",
+        data=markdown_to_pdf(report),
+        file_name=f"recallx-postmortem-{selected_id[:8]}.pdf",
+        mime="application/pdf",
         use_container_width=True,
     )
