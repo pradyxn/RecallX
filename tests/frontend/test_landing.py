@@ -157,7 +157,7 @@ def test_landing_and_workspace_share_display_body_and_mono_fonts():
 
 
 def test_workspace_navigation_uses_one_status_chip_without_health_noise():
-    assert "LIVE API" in PAGE_THEME_SOURCE
+    assert 'LIVE · G:' in PAGE_THEME_SOURCE
     assert "MOCK · SYNTHETIC" in PAGE_THEME_SOURCE
     assert "_render_status_chip()" in PAGE_THEME_SOURCE
     assert "API healthy" not in PAGE_THEME_SOURCE
