@@ -1,23 +1,154 @@
-<canvas id="dust" aria-hidden="true"></canvas>
-<nav aria-label="Page navigation"><a href="/?rx_page=overview" target="_top">Overview</a><a href="/?rx_page=submit" target="_top">Submit</a><a href="/?rx_page=investigation" target="_top">Investigate</a><a href="/?rx_page=memory" target="_top">Memory</a></nav>
-<header class="hero wrap" id="top"><h1>Every incident leaves<br>a <span>smarter team</span> behind.</h1><p>Investigate production incidents with AI, recall what your team has already verified, and keep every decision with an engineer.</p>
-<div class="cta"><a class="btn p" href="/?rx_page=investigation" target="_top">Open investigation</a><a class="btn" href="/?rx_page=memory" target="_top">Explore memory</a></div></header>
+<!-- Navigation is owned by the shared Streamlit header. This hidden legacy nav
+     keeps old route bookmarks discoverable without rendering a second pill. -->
+<nav class="rx-legacy-nav" aria-label="Page navigation" aria-hidden="true">
+  <a href="/?page=home&rx_page=home" target="_self">Home</a>
+  <a href="/?page=overview&rx_page=overview" target="_self">Overview</a>
+  <a href="/?page=submit&rx_page=submit" target="_self">Submit</a>
+  <a href="/?page=investigate&rx_page=investigate" target="_self">Investigate</a>
+  <a href="/?page=memory&rx_page=memory" target="_self">Memory</a>
+</nav>
+
+<header class="hero wrap" id="top">
+  <span class="rx-eyebrow">INCIDENT RESPONSE / ORGANIZATIONAL MEMORY</span>
+  <h1>Every incident leaves<br>a <span>smarter team</span> behind.</h1>
+  <p>Investigate production incidents with AI, recall what your team has already verified, and keep every decision with an engineer.</p>
+  <div class="cta">
+    <a class="btn p" href="/?page=investigate&rx_page=investigation" target="_self">Open investigation <span class="btn-arrow">↗</span></a>
+    <a class="btn" href="/?page=memory&rx_page=memory" target="_self">Explore memory <span class="btn-arrow">↗</span></a>
+  </div>
+</header>
+
 <section class="rx-product-moment reveal" aria-label="RecallX product preview">
   <div class="rx-product-grid">
-    <article><span class="rx-product-kicker">Signal intake</span><strong>Sanitized log stream</strong><code>[REDACTED_EMAIL] · upstream timeout · retry budget exceeded</code></article>
-    <article><span class="rx-product-kicker">AI analysis</span><strong>Possible cause · unconfirmed</strong><p>Connection pool saturation following deployment.</p></article>
-    <article><span class="rx-product-kicker">Organizational memory</span><strong>Recalled from memory</strong><p>Previous engineer-verified resolution: restore pool headroom and validate connection reuse.</p></article>
+    <article class="rx-signal-card">
+      <div class="rx-card-heading"><span class="rx-icon-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><span class="rx-eyebrow">SIGNAL INTAKE</span></div>
+      <strong>Sanitized log stream</strong>
+      <code>[REDACTED_EMAIL] · upstream timeout · retry budget exceeded</code>
+      <span class="rx-card-foot"><i class="rx-mini-bar"></i> Sensitive values hidden before analysis</span>
+    </article>
+    <article class="rx-signal-card">
+      <div class="rx-card-heading"><span class="rx-icon-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="rx-eyebrow">AI ANALYSIS</span></div>
+      <strong>Possible cause · unconfirmed</strong>
+      <p>Connection pool saturation following deployment.</p>
+      <span class="rx-card-foot"><i class="rx-status-dot"></i> Engineer verification required</span>
+    </article>
+    <article class="rx-signal-card">
+      <div class="rx-card-heading"><span class="rx-icon-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c3 3 3 15 0 18"/></svg></span><span class="rx-eyebrow">ORGANIZATIONAL MEMORY</span></div>
+      <strong>Recalled from memory</strong>
+      <p>Previous engineer-verified resolution: restore pool headroom and validate connection reuse.</p>
+      <span class="rx-card-foot"><i class="rx-status-dot"></i> Company-scoped history</span>
+    </article>
   </div>
 </section>
-<div class="run" aria-hidden="true"><div>Recall. Investigate. Verify. Learn. Recall. Investigate. Verify. Learn. </div></div>
+
+<div class="run reveal" aria-label="Verify. Learn. Recall. Investigate.">
+  <div>Verify. Learn. Recall. Investigate. <span>Verify. Learn. Recall. Investigate.</span></div>
+</div>
+
 <div class="wrap">
-<section id="how" class="pin"><div class="hold"><h2>How an incident becomes memory</h2><canvas class="gl" id="ring" aria-hidden="true"></canvas><div class="floor" role="group" aria-label="RecallX incident workflow"><button class="step on" type="button" data-stage="0" data-number="01" aria-pressed="true">Incident submitted</button><button class="step" type="button" data-stage="1" data-number="02" aria-pressed="false">AI investigation</button><button class="step" type="button" data-stage="2" data-number="03" aria-pressed="false">Engineer verification</button><button class="step" type="button" data-stage="3" data-number="04" aria-pressed="false">Memory retained</button><button class="step" type="button" data-stage="4" data-number="05" aria-pressed="false">Future recall</button></div><div class="step-detail" aria-live="polite"><div><strong id="stage-title">01 — Incident submitted</strong><p id="stage-copy">An engineer records the affected service, company context and supporting logs. Sensitive values are sanitized before analysis.</p></div></div><div class="workflow-actions"><a class="btn p" href="/?rx_page=submit" target="_top">Submit an incident ↗</a><a class="btn" href="/?rx_page=investigation" target="_top">Explore AI investigation ↗</a><a class="btn" href="/?rx_page=memory" target="_top">Open memory explorer ↗</a></div></div></section>
-<section id="platform" class="reveal"><h2>Built so engineers stay in charge</h2><div class="bento">
-<div class="card big"><h3>Privacy Guard</h3><p>The backend redacts emails, IP addresses, passwords and API keys before storage or external AI.</p></div>
-<div class="card big" id="memory"><h3>Company-isolated memory</h3><p>TechNova and CloudWorks each recall only their own history.</p></div>
-<div class="card"><h3>Memory on or off</h3><p>Compare an investigation with and without past experience.</p></div>
-<div class="card"><h3>Verified outcomes</h3><p>Record what worked, what failed and why.</p></div>
-<div class="card"><h3>Decision support</h3><p>Causes stay unconfirmed until an engineer verifies them.</p></div></div></section>
-<section class="rx-principles reveal"><h2>It remembers. It investigates. You decide.</h2><div class="rx-principle-grid"><article><h3>It remembers</h3><p>Company-scoped verified outcomes, not just raw incident text.</p></article><article><h3>It investigates</h3><p>Sanitized evidence becomes ranked hypotheses and actionable checks.</p></article><article><h3>You decide</h3><p>An engineer verifies the cause and records the observed outcome.</p></article></div></section>
-<section class="end reveal"><h2>Remember. <span>Resolve.</span></h2><div class="cta"><a class="btn p" href="/?rx_page=submit" target="_top">Submit an incident</a><a class="btn" href="/?rx_page=investigation" target="_top">Open investigation</a><a class="btn" href="/?rx_page=memory" target="_top">Search memory</a></div></section>
-<footer class="rx-footer"><b>RECALL<span>X</span></b><p>Incident response with organizational memory. All demo incidents are synthetic.</p></footer>
+  <section id="how" class="pin reveal">
+    <div class="hold">
+      <span class="rx-eyebrow">THE LEARNING LOOP</span>
+      <h2>How an incident becomes memory</h2>
+      <div class="step-track" aria-hidden="true"><span class="step-track-progress"></span></div>
+      <div class="floor" role="group" aria-label="RecallX incident workflow">
+        <button class="step on" type="button" data-stage="0" data-number="01" aria-pressed="true"><span>Incident submitted</span></button>
+        <button class="step" type="button" data-stage="1" data-number="02" aria-pressed="false"><span>AI investigation</span></button>
+        <button class="step" type="button" data-stage="2" data-number="03" aria-pressed="false"><span>Engineer verification</span></button>
+        <button class="step" type="button" data-stage="3" data-number="04" aria-pressed="false"><span>Memory retained</span></button>
+        <button class="step" type="button" data-stage="4" data-number="05" aria-pressed="false"><span>Future recall</span></button>
+      </div>
+      <div class="step-detail" aria-live="polite">
+        <div>
+          <span class="rx-eyebrow">CURRENT STAGE</span>
+          <strong id="stage-title">01 — Incident submitted</strong>
+          <p id="stage-copy">An engineer records the affected service, company context and supporting logs. Sensitive values are sanitized before analysis.</p>
+        </div>
+        <span class="rx-step-count" id="stage-count">01 / 05</span>
+      </div>
+      <div class="workflow-actions">
+        <a class="btn p" href="/?page=submit&rx_page=submit" target="_self">Submit an incident <span class="btn-arrow">↗</span></a>
+        <a class="btn" href="/?page=investigate&rx_page=investigation" target="_self">Explore AI investigation <span class="btn-arrow">↗</span></a>
+        <a class="btn" href="/?page=memory&rx_page=memory" target="_self">Open memory explorer <span class="btn-arrow">↗</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="platform" class="reveal">
+    <span class="rx-eyebrow">BUILT FOR ENGINEERING TEAMS</span>
+    <h2>Built so engineers stay in charge</h2>
+    <div class="bento">
+      <article class="card big">
+        <div class="rx-card-heading"><span class="rx-icon-tile"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5c0 4.5 3 7.8 7.5 10 4.5-2.2 7.5-5.5 7.5-10V6L12 3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><span class="rx-eyebrow">PRIVACY</span></div>
+        <h3>Privacy Guard</h3>
+        <p>The backend redacts emails, IP addresses, passwords and API keys before storage or external AI.</p>
+        <div class="rx-card-foot"><span class="rx-tag">Redacts emails · IPs · passwords · keys</span></div>
+      </article>
+      <article class="card big" id="memory">
+        <div class="rx-card-heading"><span class="rx-icon-tile"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/><path d="M12 8v8"/></svg></span><span class="rx-eyebrow">TENANT BOUNDARIES</span></div>
+        <h3>Company-isolated memory</h3>
+        <p>TechNova and CloudWorks each recall only their own history.</p>
+        <div class="rx-card-foot"><span class="rx-company-chip">TechNova</span><span class="rx-company-chip">CloudWorks</span></div>
+      </article>
+      <article class="card">
+        <div class="rx-card-heading"><span class="rx-icon-tile"><svg viewBox="0 0 24 24"><path d="M5 12h6M13 12h6M12 5v14"/></svg></span><span class="rx-eyebrow">COMPARISON</span></div>
+        <h3>Memory on or off</h3>
+        <p>Compare an investigation with and without past experience.</p>
+        <div class="rx-card-foot"><span class="rx-tag">ON / OFF</span></div>
+      </article>
+      <article class="card">
+        <div class="rx-card-heading"><span class="rx-icon-tile"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><span class="rx-eyebrow">ENGINEER FEEDBACK</span></div>
+        <h3>Verified outcomes</h3>
+        <p>Record what worked, what failed and why.</p>
+        <div class="rx-card-foot"><span class="rx-tag">Confirmed · rejected · modified</span></div>
+      </article>
+      <article class="card">
+        <div class="rx-card-heading"><span class="rx-icon-tile"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8m0-12.8-2.8 2.8m-7.2 7.2-2.8 2.8"/></svg></span><span class="rx-eyebrow">HUMAN IN CONTROL</span></div>
+        <h3>Decision support</h3>
+        <p>Causes stay unconfirmed until an engineer verifies them.</p>
+        <div class="rx-card-foot"><span class="rx-tag">Needs engineer verification</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="rx-principles reveal">
+    <span class="rx-eyebrow">THE RECALLX PRINCIPLE</span>
+    <h2>It remembers. It investigates. You decide.</h2>
+    <div class="rx-principle-grid">
+      <article>
+        <div class="rx-card-heading"><span class="rx-icon-tile"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span><span class="rx-eyebrow">01 / REMEMBER</span></div>
+        <h3>It remembers</h3>
+        <p>Company-scoped verified outcomes, not just raw incident text.</p>
+        <span class="rx-card-foot"><span class="rx-tag">Verified history</span></span>
+      </article>
+      <article>
+        <div class="rx-card-heading"><span class="rx-icon-tile"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="rx-eyebrow">02 / INVESTIGATE</span></div>
+        <h3>It investigates</h3>
+        <p>Sanitized evidence becomes ranked hypotheses and actionable checks.</p>
+        <span class="rx-card-foot"><span class="rx-tag">Evidence-led analysis</span></span>
+      </article>
+      <article>
+        <div class="rx-card-heading"><span class="rx-icon-tile"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 8h14M7 8c0 4-2 6-4 6h8c-2 0-4-2-4-6Zm10 0c0 4-2 6-4 6h8c-2 0-4-2-4-6Z"/></svg></span><span class="rx-eyebrow">03 / DECIDE</span></div>
+        <h3>You decide</h3>
+        <p>An engineer verifies the cause and records the observed outcome.</p>
+        <span class="rx-card-foot"><span class="rx-tag">Human verification</span></span>
+      </article>
+    </div>
+  </section>
+
+  <section class="end reveal">
+    <span class="rx-eyebrow">RECALLX / INCIDENT LEARNING</span>
+    <h2>Remember. <span>Resolve.</span></h2>
+    <div class="cta">
+      <a class="btn p" href="/?page=submit&rx_page=submit" target="_self">Submit an incident <span class="btn-arrow">↗</span></a>
+      <a class="btn" href="/?page=investigate&rx_page=investigation" target="_self">Open investigation <span class="btn-arrow">↗</span></a>
+      <a class="btn" href="/?page=memory&rx_page=memory" target="_self">Search memory <span class="btn-arrow">↗</span></a>
+    </div>
+  </section>
+</div>
+
+<footer class="rx-footer">
+  <a class="rx-footer-brand" href="/?page=home&rx_page=home" target="_self">RECALL<span>X</span></a>
+  <p>Incident response with organizational memory. All demo incidents are synthetic.</p>
+  <a class="rx-footer-home" href="/?page=home&rx_page=home" target="_self">Back to Home ↑</a>
+</footer>
