@@ -1,6 +1,6 @@
 """Seed the four canonical incidents through the public FastAPI contract.
 
-Run with RECALLX_API_MODE=real after Maitreyi's backend and Hindsight setup are
+Run with RECALLX_API_MODE=live after Maitreyi's backend and Hindsight setup are
 available. This script never writes directly to SQLite or Hindsight.
 """
 
@@ -31,8 +31,8 @@ def request_json(client: httpx.Client, method: str, path: str, **kwargs) -> dict
 
 def main() -> int:
     mode = os.getenv("RECALLX_API_MODE", "mock").lower()
-    if mode != "real":
-        print("Refusing to seed: set RECALLX_API_MODE=real. The mock API is in-memory and does not persist across processes.", file=sys.stderr)
+    if mode != "live":
+        print("Refusing to seed: set RECALLX_API_MODE=live. The mock API is in-memory and does not persist across processes.", file=sys.stderr)
         return 2
     base_url = os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
     manifest = json.loads((DATA_DIR / "manifest.json").read_text(encoding="utf-8"))

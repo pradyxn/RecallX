@@ -321,6 +321,17 @@ RULES:
 10. Use only supplied memory IDs when referencing memories.
 11. If no memory supports a recommendation, return an empty
     source_memory_ids list.
+12. Always inspect the outcome of each historical memory.
+13. Treat confirmed_success as an engineer-verified historical
+    outcome, not a guarantee that the same fix will work again.
+14. Treat attempted_failed and rejected outcomes as warnings.
+15. Do not recommend repeating a failed approach merely because
+    the current incident has similar symptoms.
+16. Prioritize evidence from the current incident logs over
+    historical similarities.
+17. When current evidence contradicts a historical diagnosis,
+    investigate the alternative explanation.
+18. If a historical outcome is unknown, never assume it was successful.
 
 Return ONLY valid JSON with exactly this structure:
 

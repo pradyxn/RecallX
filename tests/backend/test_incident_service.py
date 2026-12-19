@@ -378,6 +378,11 @@ def test_memory_on_recalls_company_memories(test_database):
         == "technova"
     )
 
+    recall_query = hindsight.recall_calls[0]["query"]
+    assert "Database timeout" in recall_query
+    assert "Service: Order Service." in recall_query
+    assert "Environment: production." in recall_query
+
     assert len(response.recalled_memories) == 1
 
     assert (
