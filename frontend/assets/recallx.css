@@ -960,3 +960,139 @@ body.rx-pointer-active #rx-cursor-glow { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .rx-empty { animation:none !important; }
 }
+
+
+/* Targeted UI corrections: header alignment, icons, buttons, and form controls. */
+/* Keep the active nav pill indicator hidden until its measured width is available. */
+.rx-nav-indicator { opacity:0; }
+.rx-global-nav.rx-indicator-ready .rx-nav-indicator { opacity:1; }
+
+/* Align the Live popover and company switcher, and use the full header edge. */
+.st-key-rx-topbar [data-testid="stPopover"] {
+  display:flex !important;
+  align-items:center !important;
+  align-self:center !important;
+  height:36px !important;
+  margin:0 !important;
+}
+.st-key-rx-topbar [data-testid="stPopover"] > button {
+  height:36px !important;
+  min-height:36px !important;
+  margin:0 !important;
+  transform:none !important;
+}
+.st-key-rx-topbar [data-testid="column"]:last-child {
+  padding-right:0 !important;
+}
+
+/* Landing-page and section icons use the same crisp line treatment as navigation. */
+.rx-icon-tile svg,
+.rx-section-heading .rx-icon-tile svg,
+.rx-incident-heading .rx-icon-tile svg {
+  display:block !important;
+  width:19px !important;
+  height:19px !important;
+  fill:none !important;
+  stroke:currentColor !important;
+  stroke-width:1.8 !important;
+  stroke-linecap:round !important;
+  stroke-linejoin:round !important;
+}
+
+/* Overview stat cards keep the existing metric treatment with the icon inside. */
+.rx-metric-card {
+  position:relative;
+  min-height:108px;
+  padding:20px;
+  border:1px solid var(--border);
+  border-radius:18px;
+  background:linear-gradient(145deg,rgba(8,30,14,.74),rgba(3,15,7,.80));
+  box-shadow:inset 0 1px rgba(231,255,231,.055),0 16px 48px rgba(0,0,0,.17);
+  backdrop-filter:blur(20px) saturate(150%);
+}
+.rx-metric-card .rx-stat-icon {
+  position:absolute;
+  top:14px;
+  right:14px;
+  margin:0;
+}
+.rx-metric-label {
+  display:block;
+  max-width:calc(100% - 42px);
+  color:var(--muted);
+  font:500 .71rem 'JetBrains Mono',monospace;
+  letter-spacing:.04em;
+}
+.rx-metric-value {
+  display:block;
+  margin-top:7px;
+  color:var(--text);
+  font:400 clamp(1.7rem,3vw,2.5rem)/1.15 'Inter',sans-serif;
+  letter-spacing:-.05em;
+}
+.rx-section-heading-seen { margin-top:16px !important; }
+
+/* Disabled similarity search remains legible without looking enabled. */
+.st-key-find_similar_incidents button:disabled {
+  opacity:1 !important;
+  color:rgba(232,245,234,.72) !important;
+  background:rgba(124,227,90,.085) !important;
+  border-color:rgba(124,227,90,.28) !important;
+  box-shadow:inset 0 1px rgba(232,245,234,.045) !important;
+  cursor:not-allowed !important;
+}
+
+/* The memory comparison is a secondary action, but its label and edge stay clear. */
+.st-key-compare_memory_on_off button {
+  color:var(--text) !important;
+  border:1px solid var(--border-strong) !important;
+  background:rgba(10,31,17,.9) !important;
+  box-shadow:inset 0 1px rgba(232,245,234,.06) !important;
+}
+.st-key-compare_memory_on_off button:hover {
+  color:var(--text) !important;
+  border-color:var(--accent) !important;
+  background:rgba(124,227,90,.10) !important;
+}
+
+/* Placeholder copy must read as a hint, not as entered data. */
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder {
+  color:rgba(232,245,234,.42) !important;
+  opacity:1 !important;
+}
+
+/* Keep the empty-state stripe motif, but remove the contrast behind its copy. */
+.rx-empty {
+  background:
+    linear-gradient(160deg,rgba(7,20,12,.96),rgba(7,20,12,.91)) padding-box,
+    repeating-linear-gradient(90deg,rgba(124,227,90,.16) 0 5px,transparent 5px 11px) border-box !important;
+}
+
+/* Make the History page number and its increment/decrement controls one field. */
+[data-testid="stNumberInput"] [data-baseweb="input"] {
+  overflow:hidden !important;
+  border:1px solid var(--border) !important;
+  border-radius:14px !important;
+  background:rgba(7,20,12,.78) !important;
+  box-shadow:none !important;
+}
+[data-testid="stNumberInput"] [data-baseweb="input"] input {
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+[data-testid="stNumberInput"] [data-baseweb="input"] button {
+  min-height:34px !important;
+  border:0 !important;
+  border-left:1px solid rgba(120,255,140,.12) !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  color:var(--muted) !important;
+  box-shadow:none !important;
+}
+[data-testid="stNumberInput"] [data-baseweb="input"] button:hover {
+  color:var(--text) !important;
+  background:rgba(124,227,90,.08) !important;
+}
