@@ -68,6 +68,18 @@ def _relative_time(value: str | None) -> str:
         return value
 
 
+def _formatted_timestamp(value: str | None) -> str:
+    if not value:
+        return "time unknown"
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
+    except (TypeError, ValueError):
+        return value
+
+
 by_id = {item["id"]: item for item in filtered if item.get("id")}
 incident_ids = list(by_id)
 default_index = incident_ids.index(preferred_id) if preferred_id in incident_ids else 0
@@ -100,11 +112,16 @@ except APIError:
 
 with glass_card():
     st.markdown(f"### {incident.get('title', 'Incident')}")
+    company_id_display = str(incident.get("company_id", ""))
+    company_id_display = {
+        "cloudworks": "CloudWorks",
+        "technova": "TechNova",
+    }.get(company_id_display.lower(), company_id_display.replace("_", " ").title())
     st.caption(
-        f"{incident.get('company_id', '').upper()} · "
+        f"{company_id_display} · "
         f"{incident.get('service_name', 'Unknown service')} · "
         f"{incident.get('environment', 'Unknown environment')} · "
-        f"{incident.get('created_at', '')}"
+        f"{_formatted_timestamp(incident.get('created_at'))}"
     )
     status_col, severity_col, root_col = st.columns(3)
     status_col.metric("Status", str(incident.get("status", "submitted")).upper())
@@ -120,7 +137,11 @@ run_col, compare_col = st.columns([1, 1])
 with run_col:
     run_clicked = st.button("Run investigation", type="primary", use_container_width=True)
 with compare_col:
-    compare_clicked = st.button("Compare Memory ON vs OFF", use_container_width=True)
+    compare_clicked = st.button(
+        "Compare Memory ON vs OFF",
+        use_container_width=True,
+        key="compare_memory_on_off",
+    )
 
 if run_clicked:
     try:
