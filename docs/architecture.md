@@ -1,107 +1,182 @@
-# RecallX Architecture
+# RecallX architecture
 
-## System overview
+This document describes the integrated code on main. For request and response payloads, see the [API reference](api.md) and [API contract](../contracts/api_contract.md).
 
-RecallX is an AI-assisted incident response and engineering-memory platform. It combines a Streamlit user interface, a FastAPI service, Groq-powered investigation analysis, SQLite application records, and Hindsight persistent memory.
+## System context
 
-The integrated `main` branch is the source for the realtime-ready polish branch. The frontend and backend preserve the shared REST boundary. Mock mode remains available as a separate, clearly labelled development and demonstration path.
+RecallX has a Streamlit frontend, a FastAPI backend, SQLite application records, Groq structured investigation and Hindsight persistent memory. Streamlit communicates with the backend through HTTP endpoints under /api/v1; it does not import backend service/database modules.
 
-## High-level request flow
+~~~mermaid
+flowchart TD
+    E["Engineer"] --> UI["Streamlit pages"]
+    UI -->|"HTTP /api/v1"| API["FastAPI"]
+    API --> MW["Request middleware"]
+    MW --> ROUTES["API routes"]
+    ROUTES --> PRIV["Privacy Guard"]
+    PRIV --> SQL[("SQLite")]
+    ROUTES --> G["Groq engine"]
+    ROUTES --> H["Hindsight memory service"]
+    H --> BANKS["Company-specific Hindsight banks"]
+    SQL --> ROUTES
+    G --> ROUTES
+    ROUTES --> UI
+~~~
 
-```text
-Engineer
-  |
-  v
-Streamlit UI
-  |
-  | HTTP REST (/api/v1)
-  v
-FastAPI backend
-  |
-  +--> Validate request and company
-  |
-  +--> Privacy Guard
-  |       |
-  |       +--> Fail closed if scanning fails
-  |
-  +--> SQLite: persist sanitized incident
-  |
-  +--> Hindsight: recall company-scoped history (Memory ON)
-  |
-  +--> Groq: generate structured investigation
-  |
-  +--> SQLite: persist analysis and recommendations
-  |
-  +--> Engineer feedback
-          |
-          +--> SQLite: save workflow outcome
-          |
-          +--> Hindsight: retain eligible learning
-```
+## Main responsibilities
+
+| Component | Owns | Must not own |
+|---|---|---|
+| Streamlit frontend | Pages, session state, navigation, upload checks, client adapters and presentation | Provider credentials, raw bank IDs, direct database access |
+| FastAPI | REST contract, validation, authentication middleware, orchestration and error envelopes | Frontend presentation state |
+| Privacy Guard | Redaction of supported incident and feedback text | A guarantee that every possible secret is detected |
+| Groq | Structured hypotheses, evidence, steps and recommendations from sanitized context | Root-cause confirmation or autonomous remediation |
+| SQLite | Companies, sanitized incidents, recommendations, feedback and confirmation state | Semantic recall over historical context |
+| Hindsight | Persistent retain/recall of eligible company-scoped lessons | Authoritative transactional incident state |
+
+**Data rule:** SQLite is the source of truth. Hindsight is the memory and retrieval layer.
 
 ## Request lifecycle
 
-1. The engineer selects TechNova or CloudWorks and enters incident metadata and log content in Streamlit.
-2. For file uploads, the frontend validates the `.log` or `.txt` extension, UTF-8 encoding, and upload-size limit before submitting the text through the API contract.
-3. FastAPI validates the request and invokes the backend Privacy Guard on incident content.
-4. Successfully sanitized incident content is stored in SQLite and is used for external AI and memory operations. If scanning fails, the request is stopped.
-5. When Memory is ON, the backend resolves the approved company identifier to its server-configured Hindsight bank and retrieves historical memories. When Memory is OFF, recall is skipped and no historical context is injected.
-6. Groq receives the sanitized incident context and any retrieved historical context, then returns structured hypotheses, evidence, severity, investigation steps, and recommendations.
-7. Streamlit queues an additive background investigation job and polls its status endpoint. FastAPI reports the actual service stages (sanitizing, recalling memory, analysing, and ranking hypotheses); the existing synchronous endpoint remains available for compatibility. A suggested root cause remains unconfirmed until the engineer verifies it.
-8. The engineer records a recommendation outcome. SQLite saves the feedback first; eligible feedback is then sent to Hindsight for retention.
+1. Streamlit validates incident fields and, for file upload, checks suffix, UTF-8 encoding, null bytes and one-million-byte limit.
+2. FastAPI validates the payload against Pydantic schemas. Middleware assigns or accepts a bounded X-Request-ID and logs method, path, status and elapsed time without request bodies.
+3. If RECALLX_SHARED_ACCESS_TOKEN is non-empty, requests whose path starts with /api/ must provide a matching X-RecallX-Token. The health endpoint is outside this check.
+4. IncidentService invokes Privacy Guard before writing an incident. Only sanitized content is stored.
+5. With Memory ON, HindsightMemory validates the company ID and resolves the bank from backend-only environment variables. With Memory OFF, recall is skipped.
+6. Groq receives the sanitized incident plus any allowed recalled context. Its structured response remains explicitly unconfirmed.
+7. SQLite stores investigation fields and recommendation records.
+8. The engineer records an outcome. Feedback text is sanitized before SQLite write; eligible outcomes are then attempted in Hindsight. A Hindsight retention failure does not roll back saved SQLite feedback.
 
-## Component responsibilities
+## Investigation sequence
 
-### Streamlit frontend
+The Streamlit investigation page uses background jobs for progress. The synchronous route remains available for compatibility and for tooling such as the full demo seed/evaluation scripts.
 
-Owns user interaction, pages, UI state, upload validation, API client, mock API, and presentation. `RECALLX_API_MODE=mock` uses synthetic in-process data for independent frontend work. `RECALLX_API_MODE=real` calls the FastAPI backend. The frontend never receives Groq or Hindsight credentials or raw memory-bank IDs.
+~~~mermaid
+sequenceDiagram
+    autonumber
+    actor Engineer
+    participant UI as Streamlit
+    participant API as FastAPI
+    participant Jobs as Job registry
+    participant Service as IncidentService
+    participant Guard as PrivacyGuard
+    participant H as Hindsight
+    participant G as Groq
+    participant DB as SQLite
 
-### FastAPI backend
+    Engineer->>UI: Select incident and Memory ON/OFF
+    UI->>API: POST /incidents/{id}/investigate/jobs
+    API->>Service: Load incident / validate ID
+    API->>Jobs: Register queued job
+    API-->>UI: 202 job_id + queued state
+    Jobs->>Service: Execute investigation in worker thread
+    Service->>Guard: Sanitize stored evidence before provider use
+    Guard-->>Service: sanitized content
+    alt Memory enabled
+        Service->>H: Recall approved company bank
+        H-->>Service: Relevant memories (or unavailable warning)
+    else Memory disabled
+        Note over Service,H: No recall request and no historical context
+    end
+    Service->>G: Analyze sanitized incident and optional context
+    G-->>Service: Structured hypotheses and recommendations
+    Service->>DB: Persist analysis and recommendations
+    Service-->>Jobs: Update stage and final result
+    loop While queued/running
+        UI->>API: GET /investigations/{job_id}
+        API-->>UI: status, stage, progress and result
+    end
+    UI-->>Engineer: Display analysis for human verification
+~~~
 
-Owns API routes, request validation, company-to-bank mapping, orchestration, database operations, Groq calls, Hindsight calls, privacy enforcement, and feedback persistence. Backend mode is configured with `RECALLX_API_MODE=live`.
+The stages surfaced by the job API and UI are sanitizing, recalling_memory, analysing and ranking_hypotheses. Queued/terminal states are also represented. Progress values are stage-based, not estimates of elapsed work.
 
-### Privacy Guard
+### Job-store characteristics
 
-Located at `backend/app/security/privacy_guard.py`. It redacts supported email, IPv4, password-assignment, API-key/bearer-token, and configured custom-regex patterns. A scan failure raises `PrivacyScanError` and stops incident processing. This is a regex-based privacy layer, not a guarantee that every possible secret will be detected.
+The job router uses a process-local dictionary guarded by a reentrant lock and a ThreadPoolExecutor(max_workers=4). It caps active jobs at eight and retains a bounded history of up to 200 job records, pruning terminal entries as new work is queued. Cancellation is cooperative: the worker checks a cancellation request between stages; it cannot interrupt an active provider request. Once ranking/persistence has begun, cancellation is no longer accepted.
 
-**Feedback path:** engineer-entered `reason`, `confirmed_root_cause`, `resolution`, and `modified_recommendation` values are scanned before SQLite persistence and Hindsight retention. The path fails closed on scanner exceptions or invalid redaction results.
+The job registry is not persisted. Restarting FastAPI clears job polling records while SQLite incidents and feedback remain intact. A multi-replica deployment needs a shared job store and coordinated worker execution.
 
-### Groq
+## SQLite entity model
 
-Receives sanitized incident context and returns structured investigation analysis. Its output is treated as hypotheses and guidance. A model-suggested root cause remains unconfirmed until an engineer verifies it.
+The diagram reflects backend/app/db/schema.sql. Investigation-job state is not a SQLite table.
 
-### Hindsight
+~~~mermaid
+erDiagram
+    COMPANIES ||--o{ INCIDENTS : owns
+    INCIDENTS ||--o{ RECOMMENDATIONS : produces
+    INCIDENTS ||--o{ FEEDBACK : receives
+    RECOMMENDATIONS o|--o{ FEEDBACK : references
 
-Stores persistent engineering knowledge and supports retrieval. TechNova and CloudWorks each use a distinct bank ID held in server-side environment configuration. The frontend and request body never receive or select a raw bank ID. The pinned Python client is `hindsight-client==1.3.2`.
+    COMPANIES {
+        TEXT id PK
+        TEXT name
+        TEXT description
+    }
+    INCIDENTS {
+        TEXT id PK
+        TEXT company_id FK
+        TEXT title
+        TEXT service_name
+        TEXT environment
+        TEXT source_type
+        TEXT sanitized_content
+        TEXT created_at
+        TEXT status
+        TEXT category
+        TEXT severity
+        TEXT possible_causes
+        TEXT investigation_steps
+        TEXT root_cause_status
+        TEXT confirmed_root_cause
+        TEXT resolution
+        INTEGER memory_enabled
+    }
+    RECOMMENDATIONS {
+        TEXT id PK
+        TEXT incident_id FK
+        TEXT title
+        TEXT action
+        TEXT rationale
+        TEXT source_memory_ids
+        TEXT status
+        TEXT created_at
+    }
+    FEEDBACK {
+        TEXT id PK
+        TEXT incident_id FK
+        TEXT recommendation_id FK
+        TEXT outcome
+        TEXT reason
+        TEXT confirmed_root_cause
+        TEXT resolution
+        TEXT modified_recommendation
+        TEXT created_at
+        TEXT memory_retention_status
+    }
+~~~
 
-### SQLite
+SQLite connections enable foreign keys, use a ten-second timeout and busy timeout, and commit/rollback transactionally. Startup enables WAL mode and synchronous=NORMAL; schema initialization is idempotent and upserts the two approved companies.
 
-The authoritative application store for incident records, recommendations, feedback, status, and verification state. SQLite uses WAL mode, a bounded busy timeout, and indexes for company/date and incident lookups. Incident content and feedback fields are stored in sanitized form. Feedback is recorded before the backend attempts Hindsight retention, so a memory-service failure does not erase the application feedback record.
+## Error handling and observability
 
-## Company isolation
+- HTTP, validation and unexpected exceptions are mapped to a consistent error/code/message/details envelope.
+- Validation messages expose field names and safe messages rather than rejected input values.
+- Unexpected exceptions are logged server-side with the request ID; callers receive a generic internal error.
+- Responses include X-Request-ID.
+- The health endpoint reports SQLite availability and whether Groq/Hindsight configuration fields are present. A provider status of configured does not prove a remote provider is reachable or that an operation will succeed.
 
-The frontend sends only `company_id` (`technova` or `cloudworks`). The backend validates the identifier and selects the corresponding bank from server-side configuration. It must not trust a memory-bank ID supplied by a caller. Memory search/history requests preserve company scope and must not merge records across companies.
+## Company memory boundary
 
-## Feedback semantics
+Only technova and cloudworks are accepted. company_memory.py maps these IDs to HINDSIGHT_TECHNOVA_BANK_ID and HINDSIGHT_CLOUDWORKS_BANK_ID on the backend. Requests never accept arbitrary bank IDs. Retrieved records without a valid source incident ID or required identity fields are ignored rather than assigned fabricated references.
 
-The five supported outcomes are:
+## Related source files
 
-- `confirmed_success` — engineer-confirmed successful recommendation and resolution.
-- `rejected` — recommendation declined; rejection alone does not prove technical incorrectness.
-- `attempted_failed` — attempted action did not resolve the incident; preserve its conditions.
-- `modified` — engineer changed the recommended action.
-- `not_investigated` — not tested and never retained as a failure.
-
-## Human control and operational boundaries
-
-RecallX provides investigation assistance, not autonomous remediation. Engineers decide which steps to perform and record the outcome. AI hypotheses and retrieved historical memories are contextual evidence, not proof. The bundled demo data is synthetic, and the application does not connect to production services or execute production changes.
-
-## Realtime jobs and access control
-
-The new investigation job API is additive. POST /api/v1/incidents/{id}/investigate/jobs creates a process-local job, GET /api/v1/investigations/{job_id} returns stage/progress/result, and POST /api/v1/investigations/{job_id}/cancel requests cooperative cancellation. An active provider request is not forcibly interrupted; cancellation is checked at stage boundaries before database persistence. Job state is in process memory and is cleared on backend restart, so a distributed job store is required for multi-replica deployment.
-
-Request middleware adds an X-Request-ID response header and emits structured method/path/status/duration logs without request bodies. /healthz reports database, Groq and Hindsight configuration separately without exposing credentials. An optional RECALLX_SHARED_ACCESS_TOKEN protects /api/* routes with X-RecallX-Token; leave it unset to disable the local-development gate.
-
-## Validation
-
-The latest recorded main-branch workflow passed before this polish branch. This branch must be validated independently with `python -m pytest -q tests`, `python scripts/run_checks.py`, and its GitHub Actions run. Those checks do not prove that live Groq/Hindsight credentials work; repeat provider-backed smoke tests on the target deployment.
+- backend/app/main.py
+- backend/app/api/routes/
+- backend/app/services/incident_service.py
+- backend/app/services/groq_engine.py
+- backend/app/services/hindsight_memory.py
+- backend/app/services/company_memory.py
+- backend/app/security/privacy_guard.py
+- backend/app/db/schema.sql
+- backend/app/schemas/api.py
