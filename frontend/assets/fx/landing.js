@@ -74,6 +74,15 @@
   const stageButtons = Array.from(root.querySelectorAll('.step[data-stage]'));
   const detail = root.querySelector('.step-detail');
   const progress = root.querySelector('.step-track-progress');
+  const updateStepProgress = index => {
+    const activeStep = stageButtons[index];
+    const track = progress && progress.parentElement;
+    if (!activeStep || !track) return;
+    const trackRect = track.getBoundingClientRect();
+    const stepRect = activeStep.getBoundingClientRect();
+    progress.style.left = (stepRect.left - trackRect.left) + 'px';
+    progress.style.width = stepRect.width + 'px';
+  };
 
   stageButtons.forEach((button, index) => {
     button.addEventListener('click', () => {
@@ -105,10 +114,14 @@
         copy.textContent = entry[1];
         if (count) count.textContent = String(index + 1).padStart(2, '0') + ' / 05';
       }
-      if (progress) progress.style.width = ((index + 1) / stageButtons.length * 100) + '%';
+      updateStepProgress(index);
     });
   });
-  if (progress) progress.style.width = (1 / Math.max(1, stageButtons.length) * 100) + '%';
+  updateStepProgress(Math.max(0, stageButtons.findIndex(button => button.classList.contains('on'))));
+  window.addEventListener('resize', () => {
+    const activeIndex = stageButtons.findIndex(button => button.classList.contains('on'));
+    updateStepProgress(Math.max(0, activeIndex));
+  }, { passive: true });
 
   const pointerMove = event => {
     if (reduceMotion || event.pointerType === 'touch') return;
