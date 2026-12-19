@@ -12,7 +12,6 @@
 
 ## Table of contents
 
-- [Screenshots and demo](#screenshots-and-demo)
 - [What is RecallX](#what-is-recallx)
 - [The problem](#the-problem)
 - [How RecallX solves it](#how-recallx-solves-it)
@@ -36,23 +35,6 @@
 - [Contributing](#contributing)
 - [License](#license)
 
-## Screenshots and demo
-
-Screenshots were not generated in this documentation environment: the repository could be inspected through GitHub, but a local clone could not be created because outbound DNS/network access was unavailable.
-
-**Screenshot TODOs — capture these from the running application and add them under docs/assets/:**
-
-| Intended image | Exact path | Capture |
-|---|---|---|
-| Landing page | docs/assets/landing-home.png | Full home page with particle background |
-| Operations overview | docs/assets/workspace-overview.png | Metrics, attention queue and history |
-| Incident intake | docs/assets/incident-intake.png | Paste/upload controls and similar-incident panel |
-| AI investigation | docs/assets/ai-investigation.png | Hypotheses, progress and feedback |
-| Memory Explorer | docs/assets/memory-explorer.png | Company-scoped history and memory search |
-
-The capture procedure is in [Visual capture and responsive audit](docs/frontend.md#visual-capture-and-responsive-audit). The helper script writes generated captures to docs/screens/after/; copy reviewed images to the paths above before embedding them here.
-
-**Demo video TODO:** add the public demo URL when one is available. The four synthetic fixtures and presenter sequence are documented in [the demo script](docs/demo_script.md).
 
 ## What is RecallX
 
