@@ -1,4 +1,9 @@
-from frontend.components.navigation_state import is_active_page, resolve_workspace, workspace_query_slug
+from frontend.components.navigation_state import (
+    is_active_page,
+    resolve_page_route,
+    resolve_workspace,
+    workspace_query_slug,
+)
 
 
 def test_workspace_prefers_query_parameter_over_session_state():
@@ -31,3 +36,18 @@ def test_nav_active_state_is_case_insensitive():
 
 def test_nav_non_active_route_is_false():
     assert not is_active_page("pages/1_Submit_Incident.py", "pages/2_AI_Investigation.py")
+
+
+def test_page_route_prefers_valid_canonical_query():
+    routes = {"submit": "pages/1_Submit_Incident.py", "memory": "pages/3_Memory_Explorer.py"}
+    assert resolve_page_route("submit", "memory", routes) == "submit"
+
+
+def test_page_route_falls_back_to_valid_legacy_query():
+    routes = {"submit": "pages/1_Submit_Incident.py", "memory": "pages/3_Memory_Explorer.py"}
+    assert resolve_page_route("unknown-route", "memory", routes) == "memory"
+
+
+def test_page_route_defaults_home_for_unknown_queries():
+    routes = {"submit": "pages/1_Submit_Incident.py", "memory": "pages/3_Memory_Explorer.py"}
+    assert resolve_page_route("unknown-route", "also-unknown", routes) == "home"

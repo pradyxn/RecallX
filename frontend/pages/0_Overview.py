@@ -245,7 +245,7 @@ for item in visible:
             )
         action_cols = st.columns([1, 1, 1, 3])
         with action_cols[0]:
-            if st.button("Open", key=f"open_{incident_id}"):
+            if st.button("View details", key=f"open_{incident_id}"):
                 st.session_state["rx_open_incident"] = incident_id
         with action_cols[1]:
             if st.button("Investigate", key=f"investigate_{incident_id}"):
@@ -253,7 +253,7 @@ for item in visible:
                 st.session_state["workspace"] = company_id
                 st.switch_page("pages/2_AI_Investigation.py")
         with action_cols[2]:
-            if st.button("Copy summary", key=f"copy_{incident_id}"):
+            if st.button("Show summary", key=f"copy_{incident_id}"):
                 st.session_state["rx_copy_summary"] = (
                     f"{item.get('title')} | {item.get('service_name')} | "
                     f"{item.get('severity')} | {item.get('status')} | "

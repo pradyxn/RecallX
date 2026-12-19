@@ -109,7 +109,7 @@ with left:
             )
             action_cols = st.columns(3)
             with action_cols[0]:
-                if st.button("Open", key=f"mem_open_{incident_id}"):
+                if st.button("View details", key=f"mem_open_{incident_id}"):
                     st.session_state["rx_memory_open_incident"] = incident_id
             with action_cols[1]:
                 if st.button("Investigate", key=f"mem_investigate_{incident_id}"):
@@ -117,7 +117,7 @@ with left:
                     st.session_state["workspace"] = company_id
                     st.switch_page("pages/2_AI_Investigation.py")
             with action_cols[2]:
-                if st.button("Copy summary", key=f"mem_copy_{incident_id}"):
+                if st.button("Show summary", key=f"mem_copy_{incident_id}"):
                     st.session_state["rx_memory_summary"] = (
                         f"{item.get('title')} — {item.get('service_name')} — "
                         f"{item.get('severity')} — {item.get('status')} — "
