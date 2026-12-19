@@ -477,7 +477,7 @@ Event: [Hack With Hyderabad 4.0 — Devnovate](https://devnovate.co/event/hack-w
 ## Team and credits
 
 - **Pradyun Marukala — frontend:** [GitHub](https://github.com/pradyxn).
-- **Maitreyi — backend:** backend architecture, API and provider integration. Add her preferred public GitHub profile link here when confirmed; it is not inferred from repository commits.
+- **Maitreyi — backend:** backend architecture, API and provider integration. [GitHub](https://github.com/maitreyi0622).
 
 Credits: [Hindsight](https://github.com/vectorize-io/hindsight), [Groq](https://groq.com/), [Streamlit](https://streamlit.io/) and [FastAPI](https://fastapi.tiangolo.com/).
 

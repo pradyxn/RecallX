@@ -1,3 +1,7 @@
+> **Archived historical report:** This report documents the earlier \`fix/visual-polish\` branch and its scope at that time. It is retained for historical context and is not a current acceptance report for \`main\`. For the current screenshot procedure, see [Frontend guide](frontend.md#visual-capture-and-responsive-audit); for automated checks, see [Testing](testing.md).
+
+> **Archived historical report:** This report documents the earlier \`fix/visual-polish\` branch and its scope at that time. It is retained for historical context and is not a current acceptance report for \`main\`. For the current screenshot procedure, see [Frontend guide](frontend.md#visual-capture-and-responsive-audit); for automated checks, see [Testing](testing.md).
+
 # RecallX visual repair report
 
 ## Status

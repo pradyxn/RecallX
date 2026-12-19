@@ -1,69 +1,104 @@
-# RecallX Live Demonstration Script
+# RecallX live demonstration script
 
-## Demonstration objective
+## Objective and timing
 
-Show how RecallX moves from a new incident to an engineer-verified outcome, then uses that outcome as company-scoped context for a later investigation. The live application uses the configured FastAPI backend, Groq, and Hindsight services. Mock mode is a separate fallback for UI development and must never be presented as live provider output.
+Show how an incident becomes an engineer-verified lesson and how a later investigation can recall that lesson within the correct company scope.
+
+Suggested run time: **6–8 minutes**. Provider response times vary; do not promise fixed latency.
 
 ## Before the demonstration
 
-- Start the FastAPI backend with `RECALLX_API_MODE=live`.
-- Start Streamlit with `RECALLX_API_MODE=real` and `FRONTEND_BACKEND_URL` pointing to the backend.
-- Confirm `/healthz` reports database, Groq and Hindsight status separately, and that the configured providers are reachable.
-- Use synthetic incident data and the `production-simulated` environment label.
-- Use a resettable demonstration database. The seed script creates records through the public API; repeated runs create additional incidents.
-- Confirm that a feedback response reports successful retention and that the corresponding memory is visible through Memory Explorer before claiming that a lesson was retained.
-- Do not enter credentials, tokens, personal data, or production secrets in incident content or engineer feedback.
+- Start FastAPI in backend mode \`live\` and Streamlit in frontend mode \`real\`.
+- Confirm \`/healthz\` reports the database ready and check Groq/Hindsight configuration fields.
+- Confirm Hindsight is reachable and both company banks are configured.
+- Use a resettable demonstration database and synthetic fixtures only.
+- Do not enter production credentials, tokens, personal data or customer incident logs.
+- Verify feedback retention and Memory Explorer search before claiming a lesson was retained.
+- If an external provider is unavailable or rate-limited, disclose it. A mock-mode UI walk-through is not a live-provider demonstration.
 
-## Storyline
+## Seed options
 
-### 1. First TechNova database timeout — establish a baseline
+### Overview: intake-only loader
 
-Submit `01_technova_first_database_timeout.log` for TechNova / `order-service`. Turn Memory ON and show that there is no relevant prior incident yet. Show the live stage sequence (sanitizing, recalling memory, analysing, ranking hypotheses), then review the unconfirmed Groq hypothesis and its log evidence. The root cause remains unconfirmed until the engineer validates connection metrics. Record the verified pool-exhaustion cause and successful pool-configuration fix through the feedback control.
+Set \`RECALLX_ENABLE_DEMO_SEED=true\` for the Streamlit process and use \`RECALLX_API_MODE=real\`. Overview then exposes **Load demo scenario**.
 
-### 2. Similar TechNova timeout — demonstrate memory retrieval
+This invokes \`scripts/seed_demo.py --intake-only\`. It checks that both TechNova and CloudWorks have no incidents, then creates the four synthetic incident records through the public API. It does **not** run AI investigations or retain Hindsight memories.
 
-Submit `02_technova_similar_database_timeout.log`. Turn Memory ON. Show the earlier TechNova incident returned by Hindsight, its source incident reference, recorded outcome, and relevance explanation. Compare the historical evidence with the current logs. The previous fix is a lead, not proof that the new incident has the same cause.
+### Full synthetic seed
 
-### 3. CloudWorks payment 502 — demonstrate company scoping
+The full script requires explicit opt-in and live frontend API mode:
 
-Submit `03_cloudworks_payment_gateway_502.log` under CloudWorks. Show that TechNova's database history is not supplied to the CloudWorks investigation. Review gateway, proxy/load-balancer, deployment, and network hypotheses. After the engineer verifies the gateway outcome, record the successful resolution in CloudWorks' own memory scope.
+\`\`\`powershell
+$env:RECALLX_API_MODE = "real"
+$env:FRONTEND_BACKEND_URL = "http://127.0.0.1:8000"
+$env:RECALLX_ENABLE_DEMO_SEED = "true"
+python scripts/seed_demo.py
+\`\`\`
 
-### 4. TechNova timeout with a network root cause — demonstrate contextual negative learning
+It checks health and both company scopes, creates the four incidents, investigates them synchronously and submits synthetic feedback when recommendations are returned. It refuses to seed if either company already has incidents. Confirm actual retention/search after the script; script completion alone does not prove every memory is retrievable.
 
-Submit `04_technova_network_root_cause.log`. Inspect the pool-oriented recommendation, then compare it with network telemetry and packet-loss evidence. Record that the pool recommendation was attempted but did not resolve this incident, and record the verified network cause. Explain why one unsuccessful recommendation must not become a universal rule.
+Append \`--intake-only\` to create records without AI or memory retention.
 
-### 5. Memory Explorer
+## Timed walkthrough
 
-Search TechNova and CloudWorks independently. Show the source incidents, outcomes, verified root causes, fixes, and unsuccessful suggestions with their context. Confirm that the company selector preserves the selected company's scope.
+### 0:00–0:45 — Home: introduce the learning loop
+
+Show the five stages:
+
+1. Incident submitted
+2. AI investigation
+3. Engineer verification
+4. Memory retained
+5. Future recall
+
+Explain that AI suggestions remain hypotheses until a person verifies them.
+
+### 0:45–1:30 — Overview: company workspace
+
+Open Overview and inspect the summary metrics, attention queue and incident history. Select TechNova, then CloudWorks, to show the company selector and isolated incident history.
+
+### 1:30–2:30 — Submit: first TechNova timeout
+
+Submit \`01_technova_first_database_timeout.log\` for TechNova / \`order-service\`. Explain that the backend Privacy Guard sanitizes evidence before storage or provider use. Search for similar past incidents. In a clean demo environment, no earlier TechNova incident should be available yet.
+
+### 2:30–3:30 — Investigate: establish a baseline
+
+Run investigation and review the stage progress, severity, ranked hypotheses, log evidence and investigation steps. The fixture's expected cause is database connection-pool exhaustion, but the model's hypothesis is not confirmation. Record an engineer-verified root cause and resolution only after reviewing the supporting scenario.
+
+### 3:30–4:30 — Similar TechNova incident: demonstrate recall
+
+Submit \`02_technova_similar_database_timeout.log\`. Search historical incidents and show the first incident's source reference and recorded outcome. Compare evidence, and emphasize that a similar symptom is a lead rather than proof of an identical cause.
+
+### 4:30–5:15 — CloudWorks 502: demonstrate company boundaries
+
+Submit \`03_cloudworks_payment_gateway_502.log\` under CloudWorks / \`payment-api\`. Show that TechNova database history is not supplied to CloudWorks. Review gateway/upstream hypotheses and record only the outcome supported by the synthetic scenario.
+
+### 5:15–6:15 — TechNova network incident: contextual negative learning
+
+Submit \`04_technova_network_root_cause.log\`. The fixture describes network connectivity interruption between application and database subnets. Show why a pool-oriented suggestion may fail in this particular context. Record \`attempted_failed\` with the packet-loss evidence rather than treating one unsuccessful attempt as a universal rule.
+
+### 6:15–7:15 — Memory Explorer: close the loop
+
+Search TechNova and CloudWorks separately. Show source incident references, recorded outcomes and relevance context. Reiterate that historical memory informs the investigation but does not decide the present root cause.
 
 ## Memory ON/OFF comparison
 
-Use the same incident input and analysis settings for both runs.
+Use the same incident and analysis settings for both runs. Complete the pair before submitting feedback for that evaluation incident, so the case cannot retain its own result before its comparison.
 
-- **Memory ON:** the backend retrieves historical memories from the selected company's Hindsight bank and supplies relevant context to Groq.
-- **Memory OFF:** the backend skips historical retrieval, injects no historical context, and returns an empty `recalled_memories` list.
+- **Memory ON:** the backend recalls historical records from the selected company's Hindsight bank and includes relevant context in the analysis request.
+- **Memory OFF:** the backend skips recall, injects no historical memory and returns an empty \`recalled_memories\` list.
 
-Do not submit feedback for the evaluation incident until both runs are complete. Present only measured Recall@1, reviewed root-cause results, and diagnosis times from `scripts/evaluate_memory.py`. Do not invent improvement percentages.
+Report only measured observations from \`scripts/evaluate_memory.py\`. Do not invent improvements in accuracy, recall or diagnosis time.
 
-## Technical explanation
+## Fixture reference
 
-- Streamlit owns the interface and calls FastAPI through the shared REST contract.
-- FastAPI validates requests and applies Privacy Guard to incident content before persistence or provider calls.
-- SQLite is the authoritative application store for incidents, recommendations, feedback, and verification state.
-- Groq generates structured investigation hypotheses and recommendations.
-- Hindsight retrieves and retains company-scoped engineering knowledge.
-- Engineer verification determines whether an outcome is eligible to become a trusted learning signal.
+The canonical source is \`data/demo_incidents/manifest.json\`.
 
-## Investigation progress and cancellation
+| Fixture | Company / service | Expected cause in manifest |
+|---|---|---|
+| \`01_technova_first_database_timeout.log\` | TechNova / \`order-service\` | Database connection-pool exhaustion |
+| \`02_technova_similar_database_timeout.log\` | TechNova / \`order-service\` | Database connection-pool exhaustion |
+| \`03_cloudworks_payment_gateway_502.log\` | CloudWorks / \`payment-api\` | Payment gateway upstream failure |
+| \`04_technova_network_root_cause.log\` | TechNova / \`order-service\` | Network connectivity interruption between application and database subnets |
 
-The live workspace queues a background job and polls its stage and progress. The Cancel control requests cooperative cancellation; a currently running Groq request is allowed to return, but the backend checks the cancellation flag before persisting the investigation result. Job state is in the FastAPI process and is reset on backend restart. In mock mode, stages and investigation output are synthetic and remain explicitly labelled as mock data.
-
-## Safety and honesty notes
-
-- All bundled sample logs are synthetic.
-- Distinguish live provider responses from mock/demo data.
-- Do not claim a memory was retained unless the API response and Memory Explorer confirm it.
-- Do not describe an AI hypothesis or retrieved memory as a confirmed root cause.
-- Recommendations are not executed automatically.
-- Regex redaction is not guaranteed to detect every possible secret.
-- Feedback fields (`reason`, `confirmed_root_cause`, `resolution`, and `modified_recommendation`) pass through the backend Privacy Guard before SQLite persistence and Hindsight retention. A scanner failure fails closed and prevents the feedback save.
+These expected labels are fixture metadata, not model measurements. Review the actual logs and provider output during the demo.
