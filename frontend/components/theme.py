@@ -1,4 +1,4 @@
-"""Shared RecallX visual system, persistent workspace and single navigation dock."""
+"""Shared RecallX shell, workspace selector, and unified page navigation."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ ROOT = Path(__file__).resolve().parents[2]
 _CSS_PATH = ROOT / "frontend" / "assets" / "recallx.css"
 _FX_PATH = ROOT / "frontend" / "assets" / "fx" / "particles.js"
 _PALETTE_PATH = ROOT / "frontend" / "assets" / "fx" / "palette.js"
-_LANDING_FX_PATH = ROOT / "frontend" / "assets" / "fx" / "landing.js"
 
 PAGES = (
+    ("Home", "home", "M3 11.5 12 4l9 7.5M5.5 10v10h13V10M9 20v-6h6v6"),
     ("Overview", "overview", "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"),
     ("Submit", "submit", "M12 5v14M5 12h14"),
-    ("Investigate", "investigation", "M3 12h4l3-8 4 16 3-8h4"),
+    ("Investigate", "investigate", "M3 12h4l3-8 4 16 3-8h4"),
     ("Memory", "memory", "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"),
 )
 
@@ -37,17 +37,12 @@ def _read_fx() -> str:
 
 
 @st.cache_resource(show_spinner=False)
-def _read_landing_fx() -> str:
-    return _LANDING_FX_PATH.read_text(encoding="utf-8") if _LANDING_FX_PATH.exists() else ""
-
-
-@st.cache_resource(show_spinner=False)
 def _read_palette() -> str:
-    path = ROOT / "frontend" / "assets" / "fx" / "palette.js"
-    return path.read_text(encoding="utf-8") if path.exists() else ""
+    return _PALETTE_PATH.read_text(encoding="utf-8") if _PALETTE_PATH.exists() else ""
 
 
 def inject_assets() -> None:
+    """Load global styles and one-time document-level interaction runtimes."""
     st.markdown(f"<style>{_read_css()}</style>", unsafe_allow_html=True)
     for script in (_read_fx(), _read_palette()):
         if script:
@@ -73,8 +68,7 @@ def _render_status_chip() -> None:
         return
 
     now = time.strftime("%H:%M:%S")
-    groq_state = hindsight_state = "unknown"
-    database_state = "unknown"
+    groq_state = hindsight_state = database_state = "unknown"
     try:
         health = get_health_cached(
             mode,
@@ -89,8 +83,8 @@ def _render_status_chip() -> None:
         pass
 
     overall = "Live" if groq_state in {"configured", "connected", "healthy", "ok"} else "Live · limited"
-    with st.popover("Live" if overall == "Live" else "Live · limited", use_container_width=False):
-        st.markdown("**Service connectivity**")
+    with st.popover(overall, use_container_width=False):
+        st.markdown("**Service configuration**")
         st.markdown(f"- Groq: **{groq_state.title()}**")
         st.markdown(f"- Hindsight: **{hindsight_state.title()}**")
         st.markdown(f"- Database: **{database_state.title()}**")
@@ -99,7 +93,7 @@ def _render_status_chip() -> None:
 
 def _svg_icon(path_data: str) -> str:
     return (
-        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" '
+        '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" '
         'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" '
         'stroke-linejoin="round" aria-hidden="true">'
         f'<path d="{escape(path_data)}"/></svg>'
@@ -107,25 +101,37 @@ def _svg_icon(path_data: str) -> str:
 
 
 def _render_dock(active_page: str) -> None:
-    with st.container(key="rxdock"):
-        columns = st.columns([1, 1, 1, 1, 1], gap="small")
-        for column, (label, route, icon_path) in zip(columns, PAGES):
-            with column:
-                if label.lower() == active_page.lower():
-                    st.markdown(
-                        f'<div class="rx-dock-active" aria-current="page">'
-                        f'{_svg_icon(icon_path)}<span>{escape(label)}</span><i></i></div>',
-                        unsafe_allow_html=True,
-                    )
-                else:
-                    st.markdown(
-                        f'<a class="rx-dock-link" href="/?rx_page={escape(route)}" target="_self">'
-                        f'{_svg_icon(icon_path)}<span>{escape(label)}</span></a>',
-                        unsafe_allow_html=True,
-                    )
+    """Render the same centered navigation pill in the shared header on every page."""
+    slug = workspace_query_slug(
+        next(
+            (str(item.get("name")) for item in st.session_state.get("_rx_companies", [])
+             if str(item.get("id")) == str(st.session_state.get("workspace"))),
+            "technova",
+        )
+    )
+    links = []
+    active = active_page.strip().lower()
+    for label, route, icon_path in PAGES:
+        selected = route == active or (route == "investigate" and active == "investigation")
+        classes = "rx-nav-link is-active" if selected else "rx-nav-link"
+        aria = ' aria-current="page"' if selected else ""
+        href = f"/?page={route}&rx_page={route}&company={slug}"
+        links.append(
+            f'<a class="{classes}" data-route="{route}" href="{href}" target="_self"{aria}>'
+            f'{_svg_icon(icon_path)}<span>{escape(label)}</span></a>'
+        )
+    st.markdown(
+        '<nav class="rx-global-nav" aria-label="Primary navigation" '
+        f'data-current-page="{escape(active)}">'
+        '<span class="rx-nav-indicator" aria-hidden="true"></span>'
+        + "".join(links)
+        + "</nav>",
+        unsafe_allow_html=True,
+    )
 
 
 def _render_workspace(companies: list[dict]) -> None:
+    """Keep the current company in session state and the URL on every page."""
     if not companies:
         return
     names = {str(item["id"]): str(item["name"]) for item in companies}
@@ -136,18 +142,16 @@ def _render_workspace(companies: list[dict]) -> None:
     )
     if current is None:
         return
-    st.session_state["workspace"] = current
-    options = list(names)
-    if st.session_state.get("_rx_workspace") not in options:
+    if st.session_state.get("_rx_workspace") not in names:
         st.session_state["_rx_workspace"] = current
     selected = st.segmented_control(
         "Company",
-        options=options,
+        options=list(names),
         format_func=names.get,
         key="_rx_workspace",
         label_visibility="collapsed",
     )
-    selected = selected if selected in names else st.session_state["workspace"]
+    selected = selected if selected in names else current
     st.session_state["workspace"] = selected
     slug = workspace_query_slug(names[selected])
     if st.query_params.get("company") != slug:
@@ -155,26 +159,44 @@ def _render_workspace(companies: list[dict]) -> None:
 
 
 def apply_theme(active_page: str = "Overview") -> None:
+    """Apply a single, stable shell to Home and every operational workspace."""
     inject_assets()
-    is_home = active_page.lower() == "home"
-    with st.container(key="rx-topbar"):
-        left, middle, right = st.columns([1.1, 2.8, 1.3], vertical_alignment="center")
-        with left:
-            st.markdown('<div class="rx-brand">RECALL<span>X</span></div>', unsafe_allow_html=True)
-        with middle:
-            st.markdown('<div class="rx-topline">Incident response / organizational memory</div>', unsafe_allow_html=True)
-        with right:
-            _render_status_chip()
+    active = active_page.strip().lower()
+    route = "investigate" if active == "investigation" else active
+    st.session_state["rx_current_page"] = route
+    if st.query_params.get("page") != route:
+        st.query_params["page"] = route
 
-    if not is_home:
-        mode = _mode()
-        base_url = os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
-        try:
-            companies = get_companies_cached(mode, base_url, os.getenv("RECALLX_SHARED_ACCESS_TOKEN", ""))
-        except APIError:
-            companies = []
-        _render_workspace(companies)
-        _render_dock(active_page)
+    mode = _mode()
+    base_url = os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
+    try:
+        companies = get_companies_cached(
+            mode, base_url, os.getenv("RECALLX_SHARED_ACCESS_TOKEN", "")
+        )
+    except APIError:
+        companies = []
+    st.session_state["_rx_companies"] = companies
+
+    with st.container(key="rx-topbar"):
+        left, middle, right = st.columns([1.45, 2.9, 2.0], gap="medium", vertical_alignment="center")
+        with left:
+            st.markdown(
+                '<a class="rx-brand-link" href="/?page=home&company='
+                + escape(workspace_query_slug(next((str(item.get("name")) for item in companies
+                    if str(item.get("id")) == str(st.session_state.get("workspace"))), "CloudWorks")))
+                + '" target="_self" aria-label="RecallX Home">'
+                '<span class="rx-brand">RECALL<span>X</span></span></a>'
+                '<div class="rx-brand-subtitle">Incident response / organizational memory</div>',
+                unsafe_allow_html=True,
+            )
+        with middle:
+            _render_dock(active_page)
+        with right:
+            controls = st.columns([1.75, .8], gap="small", vertical_alignment="center")
+            with controls[0]:
+                _render_workspace(companies)
+            with controls[1]:
+                _render_status_chip()
 
 
 def page_hero(eyebrow: str, title: str, description: str, tag: str = "RecallX") -> None:
@@ -183,6 +205,6 @@ def page_hero(eyebrow: str, title: str, description: str, tag: str = "RecallX") 
     st.markdown(
         '<section class="rx-page-hero">'
         f'<h1>{heading}</h1><p>{copy}</p>'
-        '</section>',
+        "</section>",
         unsafe_allow_html=True,
     )
