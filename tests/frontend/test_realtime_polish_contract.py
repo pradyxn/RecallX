@@ -58,13 +58,29 @@ def test_shared_visual_system_is_green_responsive_and_reduced_motion_safe():
     css = read("frontend/assets/recallx.css")
     particles = read("frontend/assets/fx/particles.js")
     landing = read("frontend/assets/fx/landing.js")
-    assert "--rx-bg: #020a05" in css
-    assert "--rx-accent: #6dc920" in css
+    palette = read("frontend/assets/fx/palette.js")
+    for token in (
+        "--bg: #020A06",
+        "--surface: #07140C",
+        "--surface-2: #0B1D12",
+        "--accent: #7CE35A",
+        "--accent-2: #22C55E",
+        "--text: #E8F5EA",
+    ):
+        assert token in css
     assert "@media (prefers-reduced-motion: reduce)" in css
     assert "prefers-reduced-motion: reduce" in particles
     assert "prefers-reduced-motion: reduce" in landing
-    assert "window.__rxFx" in particles
-    assert "window.__rxLandingRoot" in landing
+    assert "window.__rxParticles" in particles
+    assert "rx-particle-canvas" in particles
+    assert "const count = 120" in particles
+    assert "scroll" in particles
+    assert "pointermove" in particles
+    assert "rx-global-nav" in css
+    assert "rx-nav-indicator" in css
+    assert "updateIndicator()" in palette
+    assert "animateRouteChange()" in palette
+    assert "window.__rxLandingRoot" not in landing
     assert "drawTorus" not in landing
     assert "rotatePoint" not in landing
 

@@ -1,197 +1,68 @@
-
+/* Home-only scroll reveals, workflow steps, and pointer interactions. */
 (() => {
   const root = document.getElementById('recallx-landing-root');
-  if (!root || window.__rxLandingRoot === root) return;
-  if (typeof window.__rxLandingCleanup === 'function') window.__rxLandingCleanup();
-  window.__rxLandingRoot = root;
+  if (!root || root.dataset.rxInteractionsReady === 'true') return;
+  root.dataset.rxInteractionsReady = 'true';
+
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const stage = root.querySelector('#stage');
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  // Preserve the active company when a Home CTA switches workspace pages.
+  const activeCompany = new URLSearchParams(window.location.search).get('company') || 'cloudworks';
+  root.querySelectorAll('a[href^="/?page="]').forEach(link => {
+    const destination = new URL(link.getAttribute('href'), window.location.origin);
+    if (!destination.searchParams.has('company')) {
+      destination.searchParams.set('company', activeCompany);
+      link.setAttribute('href', destination.pathname + destination.search);
+    }
+  });
+
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target);
-      }
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('visible');
+      observer.unobserve(entry.target);
     });
-  }, { threshold: 0.12 });
+  }, { threshold: 0.12, rootMargin: '0px 0px -5% 0px' });
   root.querySelectorAll('.reveal').forEach(element => observer.observe(element));
 
-  const onPointerMove = event => {
-    if (reduceMotion || event.pointerType === 'touch') return;
-    root.classList.add('rx-pointer-active');
-    root.style.setProperty('--rx-pointer-x', event.clientX + 'px');
-    root.style.setProperty('--rx-pointer-y', event.clientY + 'px');
-  };
-  const onPointerLeave = () => {
-    root.classList.remove('rx-pointer-active');
-    root.style.removeProperty('--rx-pointer-x');
-    root.style.removeProperty('--rx-pointer-y');
-  };
-  if (!reduceMotion) {
-    root.addEventListener('pointermove', onPointerMove, { passive: true });
-    root.addEventListener('pointerleave', onPointerLeave, { passive: true });
-  }
-
-  if (!reduceMotion && stage) {
-    stage.addEventListener('pointermove', event => {
-      const rect = stage.getBoundingClientRect();
-      const px = (event.clientX - rect.left) / rect.width - 0.5;
-      const py = (event.clientY - rect.top) / rect.height - 0.5;
-      stage.style.transform = 'perspective(1400px) rotateX(' + (-py * 4).toFixed(2) + 'deg) rotateY(' + (px * 5).toFixed(2) + 'deg)';
-    });
-    stage.addEventListener('pointerleave', () => { stage.style.transform = ''; });
-    root.querySelectorAll('.card').forEach(card => {
+  if (finePointer && !reduceMotion) {
+    root.querySelectorAll('.card,.rx-principle-grid article,.rx-signal-card,.step').forEach(card => {
       card.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch') return;
         const rect = card.getBoundingClientRect();
-        card.style.setProperty('--x', (event.clientX - rect.left) + 'px');
-        card.style.setProperty('--y', (event.clientY - rect.top) + 'px');
-      });
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const px = x / Math.max(1, rect.width) - .5;
+        const py = y / Math.max(1, rect.height) - .5;
+        card.style.setProperty('--mx', x + 'px');
+        card.style.setProperty('--my', y + 'px');
+        card.style.transform =
+          'perspective(900px) rotateX(' + (-py * 6).toFixed(2) +
+          'deg) rotateY(' + (px * 6).toFixed(2) + 'deg) translateY(-4px)';
+      }, { passive: true });
       card.addEventListener('pointerleave', () => {
-        card.style.removeProperty('--x');
-        card.style.removeProperty('--y');
-      });
+        card.style.transform = '';
+        card.style.removeProperty('--mx');
+        card.style.removeProperty('--my');
+      }, { passive: true });
+    });
+
+    root.querySelectorAll('a.btn').forEach(button => {
+      button.addEventListener('pointermove', event => {
+        const rect = button.getBoundingClientRect();
+        const dx = event.clientX - (rect.left + rect.width / 2);
+        const dy = event.clientY - (rect.top + rect.height / 2);
+        const distance = Math.hypot(dx, dy);
+        if (distance > 80) return;
+        const strength = Math.max(0, 1 - distance / 80);
+        button.style.transform =
+          'translate(' + (dx * .10 * strength).toFixed(1) + 'px,' +
+          (dy * .10 * strength).toFixed(1) + 'px) translateY(-2px)';
+      }, { passive: true });
+      button.addEventListener('pointerleave', () => { button.style.transform = ''; }, { passive: true });
     });
   }
-
-  const starCanvas = root.querySelector('#dust');
-  const starContext = starCanvas && typeof starCanvas.getContext === 'function'
-    ? starCanvas.getContext('2d', { alpha: true })
-    : null;
-  const stars = [];
-  let viewportWidth = 1;
-  let viewportHeight = 1;
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
-
-  function resizeStars() {
-    if (!starCanvas || !starContext) return;
-    const oldWidth = viewportWidth;
-    const oldHeight = viewportHeight;
-    viewportWidth = Math.max(1, window.innerWidth);
-    viewportHeight = Math.max(1, window.innerHeight);
-    pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
-    starCanvas.width = Math.round(viewportWidth * pixelRatio);
-    starCanvas.height = Math.round(viewportHeight * pixelRatio);
-    starContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    if (!stars.length) {
-      for (let index = 0; index < 112; index += 1) {
-        stars.push({
-          x: Math.random() * viewportWidth,
-          y: Math.random() * viewportHeight,
-          radius: 0.45 + Math.random() * 1.15,
-          vx: (Math.random() - 0.5) * (2 + Math.random() * 4),
-          vy: -(16 + Math.random() * 20),
-          phase: Math.random() * Math.PI * 2,
-          pulse: 0.35 + Math.random() * 1.1
-        });
-      }
-    } else {
-      const sx = viewportWidth / oldWidth;
-      const sy = viewportHeight / oldHeight;
-      stars.forEach(star => { star.x *= sx; star.y *= sy; });
-    }
-  }
-
-  function updateStars(delta, time) {
-    if (!starContext) return;
-    starContext.clearRect(0, 0, viewportWidth, viewportHeight);
-    stars.forEach(star => {
-      star.x += star.vx * delta;
-      star.y += star.vy * delta;
-      if (star.x < -5) star.x = viewportWidth + 5;
-      if (star.x > viewportWidth + 5) star.x = -5;
-      if (star.y < -8) {
-        star.y = viewportHeight + 8;
-        star.x = Math.random() * viewportWidth;
-      }
-      const opacity = 0.22 + (0.46 * (0.5 + 0.5 * Math.sin(time * star.pulse + star.phase)));
-      starContext.globalAlpha = opacity;
-      starContext.fillStyle = '#b5f58a';
-      starContext.beginPath();
-      starContext.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
-      starContext.fill();
-    });
-    starContext.globalAlpha = 1;
-  }
-
-  resizeStars();
-  let lastFrame = 0;
-  let elapsed = 0;
-  let animationId = 0;
-  const frameInterval = 1000 / 30;
-
-  function renderFrame(timestamp) {
-    if (document.hidden) {
-      animationId = 0;
-      return;
-    }
-    if (timestamp - lastFrame >= frameInterval) {
-      const delta = lastFrame ? Math.min((timestamp - lastFrame) / 1000, 0.05) : 0.033;
-      lastFrame = timestamp;
-      elapsed += delta;
-      updateStars(delta, elapsed);
-    }
-    animationId = window.requestAnimationFrame(renderFrame);
-  }
-
-  function startAnimation() {
-    if (!starContext) return;
-    if (reduceMotion) {
-      updateStars(0, 0);
-      return;
-    }
-    if (!document.hidden && !animationId) {
-      lastFrame = 0;
-      animationId = window.requestAnimationFrame(renderFrame);
-    }
-  }
-
-  function stopAnimation() {
-    if (animationId) window.cancelAnimationFrame(animationId);
-    animationId = 0;
-  }
-
-  const onResize = () => {
-    resizeStars();
-    if (reduceMotion) updateStars(0, 0);
-  };
-  const onVisibilityChange = () => {
-    if (document.hidden) stopAnimation();
-    else startAnimation();
-  };
-  window.addEventListener('resize', onResize, { passive: true });
-  document.addEventListener('visibilitychange', onVisibilityChange);
-  startAnimation();
-
-  const removalObserver = new MutationObserver(() => {
-    if (root.isConnected) return;
-    if (typeof window.__rxLandingCleanup === 'function') window.__rxLandingCleanup();
-  });
-  removalObserver.observe(document.body, { childList: true, subtree: true });
-  window.__rxLandingCleanup = () => {
-    stopAnimation();
-    observer.disconnect();
-    removalObserver.disconnect();
-    root.removeEventListener('pointermove', onPointerMove);
-    root.removeEventListener('pointerleave', onPointerLeave);
-    window.removeEventListener('resize', onResize);
-    document.removeEventListener('visibilitychange', onVisibilityChange);
-    if (window.__rxLandingRoot === root) window.__rxLandingRoot = null;
-    window.__rxLandingCleanup = null;
-  };
-
-  // Section links scroll within the landing page. Product links use ordinary
-  // target=_top anchors so the browser performs a real top-level navigation.
-  root.querySelectorAll('nav a[href^="#"]').forEach(link => {
-    link.addEventListener('click', event => {
-      const target = root.querySelector(link.getAttribute('href'));
-      if (!target) return;
-      event.preventDefault();
-      target.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'start'
-      });
-    });
-  });
 
   const stageCopy = [
     ['01 — Incident submitted', 'An engineer records the affected service, company context and supporting logs. Sensitive values are sanitized before analysis.'],
@@ -200,18 +71,56 @@
     ['04 — Memory retained', 'Verified outcomes are retained as reusable engineering knowledge. Failed or rejected recommendations remain distinguishable.'],
     ['05 — Future recall', 'When a similar incident appears, RecallX can surface relevant verified history to help the next investigation start with context.']
   ];
-  root.querySelectorAll('.step[data-stage]').forEach(button => {
+  const stageButtons = Array.from(root.querySelectorAll('.step[data-stage]'));
+  const detail = root.querySelector('.step-detail');
+  const progress = root.querySelector('.step-track-progress');
+
+  stageButtons.forEach((button, index) => {
     button.addEventListener('click', () => {
-      const index = Number(button.dataset.stage);
       const entry = stageCopy[index];
       if (!entry) return;
-      root.querySelectorAll('.step[data-stage]').forEach((other, otherIndex) => {
+      stageButtons.forEach((other, otherIndex) => {
         const active = otherIndex === index;
         other.classList.toggle('on', active);
         other.setAttribute('aria-pressed', String(active));
       });
-      root.querySelector('#stage-title').textContent = entry[0];
-      root.querySelector('#stage-copy').textContent = entry[1];
+      const title = root.querySelector('#stage-title');
+      const copy = root.querySelector('#stage-copy');
+      const count = root.querySelector('#stage-count');
+      if (detail && !reduceMotion) {
+        detail.animate(
+          [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(7px)' }],
+          { duration: 120, fill: 'forwards', easing: 'ease-out' }
+        ).finished.then(() => {
+          title.textContent = entry[0];
+          copy.textContent = entry[1];
+          if (count) count.textContent = String(index + 1).padStart(2, '0') + ' / 05';
+          detail.animate(
+            [{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: 260, fill: 'both', easing: 'cubic-bezier(.22,1,.36,1)' }
+          );
+        });
+      } else {
+        title.textContent = entry[0];
+        copy.textContent = entry[1];
+        if (count) count.textContent = String(index + 1).padStart(2, '0') + ' / 05';
+      }
+      if (progress) progress.style.width = ((index + 1) / stageButtons.length * 100) + '%';
     });
   });
+  if (progress) progress.style.width = (1 / Math.max(1, stageButtons.length) * 100) + '%';
+
+  const pointerMove = event => {
+    if (reduceMotion || event.pointerType === 'touch') return;
+    root.style.setProperty('--rx-pointer-x', event.clientX + 'px');
+    root.style.setProperty('--rx-pointer-y', event.clientY + 'px');
+  };
+  root.addEventListener('pointermove', pointerMove, { passive: true });
+
+  const cleanupObserver = new MutationObserver(() => {
+    if (root.isConnected) return;
+    observer.disconnect();
+    cleanupObserver.disconnect();
+  });
+  cleanupObserver.observe(document.body, { childList: true, subtree: true });
 })();

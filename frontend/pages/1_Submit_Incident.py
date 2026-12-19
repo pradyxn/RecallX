@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from html import escape
 import os
 import streamlit as st
 
@@ -39,21 +40,22 @@ if not company_options:
     st.stop()
 
 workspace_id = st.session_state.get("workspace")
-workspace_name = next(
+selected_name = next(
     (name for name, company_id in company_options.items() if company_id == workspace_id),
     next(iter(company_options)),
 )
+selected_company_id = company_options[selected_name]
 left, right = st.columns([1.15, .85], gap="large")
 
 with left:
     with glass_card():
-        st.markdown("### Incident details")
-        selected_name = st.selectbox(
-            "Company",
-            list(company_options),
-            index=list(company_options).index(workspace_name),
+        st.markdown(
+            '<div class="rx-section-heading">'
+            '<span class="rx-icon-tile" aria-hidden="true">＋</span>'
+            '<h3>Incident details</h3></div>',
+            unsafe_allow_html=True,
         )
-        selected_company_id = company_options[selected_name]
+        st.caption(f"Workspace · {selected_name}")
         title = st.text_input("Incident title", placeholder="Order service database timeout")
         service_name = st.text_input("Service", placeholder="order-service")
         environment = st.text_input("Environment", value="production-simulated")
@@ -76,7 +78,12 @@ with left:
         )
 
 with right:
-    st.markdown("### Seen before")
+    st.markdown(
+        '<div class="rx-section-heading">'
+        '<span class="rx-icon-tile" aria-hidden="true">⌕</span>'
+        '<h3>Seen before</h3></div>',
+        unsafe_allow_html=True,
+    )
     st.caption("Search only the selected company's memory bank. Results are leads, not proof.")
     similar_query = " ".join(part.strip() for part in (title, service_name) if part.strip())
     if st.button(
@@ -102,7 +109,12 @@ with right:
             empty_state("No close matches returned", "This incident can still be submitted and investigated without historical context.")
         for item in items:
             with st.container(border=True):
-                st.markdown(f"**{item.get('summary', 'Historical incident')}**")
+                st.markdown(
+                    '<div class="rx-incident-heading">'
+                    '<span class="rx-icon-tile" aria-hidden="true">◈</span>'
+                    f'<strong>{escape(str(item.get("summary", "Historical incident")))}</strong></div>',
+                    unsafe_allow_html=True,
+                )
                 st.caption(
                     f"{str(item.get('outcome') or 'unknown').replace('_', ' ').title()} · "
                     f"Source {item.get('source_incident_id', 'not supplied')}"

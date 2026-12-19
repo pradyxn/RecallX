@@ -38,7 +38,13 @@ def primary_button_html(label: str, href: str) -> str:
 def empty_state(title: str, description: str) -> None:
     """Show a calm empty state with a useful next action supplied by the caller."""
     st.markdown(
-        f'<div class="rx-empty"><strong>{escape(title)}</strong>'
+        '<div class="rx-empty">'
+        '<span class="rx-empty-icon" aria-hidden="true">'
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5M8 10.8h5.6M10.8 8v5.6"/>'
+        '</svg></span>'
+        f'<strong>{escape(title)}</strong>'
         f'<p>{escape(description)}</p></div>',
         unsafe_allow_html=True,
     )

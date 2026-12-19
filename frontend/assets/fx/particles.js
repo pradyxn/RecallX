@@ -1,244 +1,189 @@
-/* Persistent RecallX ambient memory core. Pinned Three.js r160; graceful CSS fallback. */
+/* One fixed ambient particle canvas shared by Home and every workspace page. */
 (() => {
-  if (window.__rxFx) return;
-  const fx = window.__rxFx = { ready: false, renderer: null, frame: 0, disposed: false };
-  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const mobile = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
-  if (reduceMotion || !window.WebGLRenderingContext) return;
+  if (window.__rxParticles && window.__rxParticles.ready) return;
 
-  const boot = () => {
-    if (fx.ready || fx.disposed || !window.THREE) return;
-    const THREE = window.THREE;
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: 'low-power' });
-    } catch (_) {
-      return;
-    }
-    fx.renderer = renderer;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.5));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.domElement.setAttribute('aria-hidden', 'true');
-    Object.assign(renderer.domElement.style, {
-      position: 'fixed', inset: '0', width: '100%', height: '100%',
-      zIndex: '0', pointerEvents: 'none', opacity: mobile ? '.18' : '.38'
-    });
-    document.body.prepend(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, .1, 100);
-    camera.position.set(0, 0, 8.8);
-    const count = mobile ? 4000 : 14000;
-    const positions = new Float32Array(count * 3);
-    const targets = new Float32Array(count * 3);
-    const sizes = new Float32Array(count);
-    const phases = new Float32Array(count);
-
-    const page = (location.pathname + location.search + document.body.innerText.slice(0, 900)).toLowerCase();
-    const shape = page.includes('submit') ? 'funnel' :
-      page.includes('investigation') ? 'network' :
-      page.includes('memory') ? 'cluster' :
-      page.includes('overview') ? 'ring' : 'core';
-    fx.ready = true;
-    fx.pageShape = shape;
-
-    for (let i = 0; i < count; i += 1) {
-      const u = Math.random() * Math.PI * 2;
-      const v = Math.acos(2 * Math.random() - 1);
-      const radius = 1.05 + Math.random() * .72;
-      const x = radius * Math.sin(v) * Math.cos(u);
-      const y = radius * Math.sin(v) * Math.sin(u);
-      const z = radius * Math.cos(v);
-      positions.set([x, y, z], i * 3);
-      let tx = x, ty = y, tz = z;
-      const angle = (i / count) * Math.PI * 2;
-      if (shape === 'ring' || shape === 'core') {
-        const r = shape === 'ring' ? 1.42 : 1.05 + Math.random() * .46;
-        tx = Math.cos(angle) * r;
-        ty = Math.sin(angle) * r;
-        tz = (Math.random() - .5) * (shape === 'ring' ? .11 : .85);
-      } else if (shape === 'funnel') {
-        const r = .24 + (i / count) * 1.42;
-        tx = Math.cos(angle * 5) * r;
-        ty = (i / count - .5) * 2.8;
-        tz = Math.sin(angle * 5) * r;
-      } else if (shape === 'network') {
-        const arm = i % 5;
-        const a = (arm / 5) * Math.PI * 2;
-        const d = .3 + Math.random() * 1.55;
-        tx = Math.cos(a) * d + (Math.random() - .5) * .2;
-        ty = Math.sin(a) * d + (Math.random() - .5) * .2;
-        tz = (Math.random() - .5) * .65;
-      } else {
-        const cluster = i % 4;
-        const a = cluster * Math.PI / 2;
-        const d = .28 + Math.random() * .58;
-        tx = Math.cos(a) * 1.08 + Math.cos(angle) * d;
-        ty = Math.sin(a) * .72 + Math.sin(angle) * d;
-        tz = (Math.random() - .5) * .6;
-      }
-      targets.set([tx, ty, tz], i * 3);
-      sizes[i] = .55 + Math.random() * 1.25;
-      phases[i] = Math.random() * Math.PI * 2;
-    }
-
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('aTarget', new THREE.BufferAttribute(targets, 3));
-    geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
-    geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
-
-    const material = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uMouse: { value: new THREE.Vector3(5, 5, 0) },
-        uTint: { value: new THREE.Color(shape === 'cluster' ? '#55d993' : '#6dc920') }
-      },
-      vertexShader: `
-        uniform float uTime;
-        uniform vec3 uMouse;
-        attribute vec3 aTarget;
-        attribute float aSize;
-        attribute float aPhase;
-        varying float vAlpha;
-        void main() {
-          float morph = .72 + .10 * sin(uTime * .17);
-          vec3 p = mix(position, aTarget, morph);
-          float wave = sin(uTime * .36 + aPhase + p.y * 2.5) * .045;
-          p += normalize(p + .001) * wave;
-          float distanceToMouse = distance(p.xy, uMouse.xy);
-          float force = exp(-distanceToMouse * 2.7) * .18;
-          p.xy += normalize(p.xy - uMouse.xy + .0001) * force;
-          float rotation = uTime * .055;
-          p.xz = mat2(cos(rotation), -sin(rotation), sin(rotation), cos(rotation)) * p.xz;
-          vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
-          gl_Position = projectionMatrix * mvPosition;
-          gl_PointSize = aSize * (190.0 / max(1.0, -mvPosition.z));
-          vAlpha = smoothstep(9.0, 1.2, -mvPosition.z) * (.44 + .34 * sin(aPhase + uTime * .55));
-        }`,
-      fragmentShader: `
-        uniform vec3 uTint;
-        varying float vAlpha;
-        void main() {
-          float d = distance(gl_PointCoord, vec2(.5));
-          float glow = smoothstep(.5, .06, d);
-          if (glow < .015) discard;
-          gl_FragColor = vec4(uTint, glow * vAlpha);
-        }`
-    });
-    const points = new THREE.Points(geometry, material);
-    points.position.set(.0, -.15, 0);
-    points.scale.setScalar(mobile ? .64 : 1.0);
-    scene.add(points);
-
-    let mouseX = 5, mouseY = 5, smoothX = 5, smoothY = 5;
-    const onPointer = event => {
-      mouseX = (event.clientX / Math.max(1, window.innerWidth) - .5) * 4.8;
-      mouseY = -((event.clientY / Math.max(1, window.innerHeight) - .5) * 3.4);
-    };
-    window.addEventListener('pointermove', onPointer, { passive: true });
-
-    let last = 0;
-    const frameMs = 1000 / (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 ? 30 : 30);
-    const tick = now => {
-      if (fx.disposed || document.hidden) { fx.frame = 0; return; }
-      if (now - last >= frameMs) {
-        last = now;
-        const t = now * .001;
-        smoothX += (mouseX - smoothX) * .035;
-        smoothY += (mouseY - smoothY) * .035;
-        material.uniforms.uTime.value = t;
-        material.uniforms.uMouse.value.set(smoothX, smoothY, 0);
-        points.rotation.x += (-smoothY * .012 - points.rotation.x) * .018;
-        points.rotation.y += (smoothX * .012 - points.rotation.y) * .018;
-        renderer.render(scene, camera);
-      }
-      fx.frame = requestAnimationFrame(tick);
-    };
-    const resize = () => {
-      const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 760 ? 1 : 1.5));
-      renderer.setSize(w, h);
-    };
-    let resizeQueued = false;
-    const onResize = () => {
-      if (resizeQueued) return;
-      resizeQueued = true;
-      requestAnimationFrame(() => { resizeQueued = false; resize(); });
-    };
-    const onVisibility = () => {
-      if (document.hidden) {
-        if (fx.frame) cancelAnimationFrame(fx.frame);
-        fx.frame = 0;
-      } else if (!fx.frame) {
-        last = 0;
-        fx.frame = requestAnimationFrame(tick);
-      }
-    };
-    window.addEventListener('resize', onResize, { passive: true });
-    document.addEventListener('visibilitychange', onVisibility);
-    const routeObserver = new MutationObserver(() => {
-      const text = (location.pathname + location.search + document.body.innerText.slice(0, 900)).toLowerCase();
-      const nextShape = text.includes('investigation') ? 'network' :
-        text.includes('memory') ? 'cluster' :
-        text.includes('submit') ? 'funnel' :
-        text.includes('overview') ? 'ring' : 'core';
-      if (fx.pageShape === nextShape) return;
-      fx.pageShape = nextShape;
-      for (let i = 0; i < count; i += 1) {
-        const angle = (i / count) * Math.PI * 2;
-        let tx = 0, ty = 0, tz = 0;
-        if (nextShape === 'ring') {
-          const radius = 1.42 + (Math.random() - .5) * .06;
-          tx = Math.cos(angle) * radius; ty = Math.sin(angle) * radius; tz = (Math.random() - .5) * .12;
-        } else if (nextShape === 'funnel') {
-          const radius = .24 + (i / count) * 1.42;
-          tx = Math.cos(angle * 5) * radius; ty = (i / count - .5) * 2.8; tz = Math.sin(angle * 5) * radius;
-        } else if (nextShape === 'network') {
-          const arm = i % 5, a = arm / 5 * Math.PI * 2, d = .3 + Math.random() * 1.55;
-          tx = Math.cos(a) * d; ty = Math.sin(a) * d; tz = (Math.random() - .5) * .65;
-        } else if (nextShape === 'cluster') {
-          const cluster = i % 4, a = cluster * Math.PI / 2, d = .28 + Math.random() * .58;
-          tx = Math.cos(a) * 1.08 + Math.cos(angle) * d; ty = Math.sin(a) * .72 + Math.sin(angle) * d; tz = (Math.random() - .5) * .6;
-        } else {
-          const radius = 1.05 + Math.random() * .46;
-          tx = Math.cos(angle) * radius; ty = Math.sin(angle) * radius; tz = (Math.random() - .5) * .85;
-        }
-        targets.set([tx, ty, tz], i * 3);
-      }
-      geometry.attributes.aTarget.needsUpdate = true;
-      material.uniforms.uTint.value.set(nextShape === 'cluster' ? '#55d993' : '#6dc920');
-    });
-    routeObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
-    fx.dispose = () => {
-      fx.disposed = true;
-      if (fx.frame) cancelAnimationFrame(fx.frame);
-      window.removeEventListener('pointermove', onPointer);
-      window.removeEventListener('resize', onResize);
-      document.removeEventListener('visibilitychange', onVisibility);
-      routeObserver.disconnect();
-      geometry.dispose(); material.dispose(); renderer.dispose();
-      renderer.domElement.remove();
-    };
-    fx.frame = requestAnimationFrame(tick);
-  };
-
-  const script = document.createElement('script');
-  script.src = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
-  script.async = true;
-  script.onload = boot;
-  script.onerror = () => { fx.ready = false; };
-  document.head.appendChild(script);
-
-  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (motionQuery.addEventListener) {
-    motionQuery.addEventListener('change', event => {
-      if (event.matches && fx.dispose) fx.dispose();
-    });
+  let doc = document;
+  try { doc = window.parent.document; } catch (_) {}
+  const existing = doc.getElementById('rx-particle-canvas');
+  if (existing) {
+    window.__rxParticles = { ready: true, canvas: existing };
+    return;
   }
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canvas = doc.createElement('canvas');
+  canvas.id = 'rx-particle-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  Object.assign(canvas.style, {
+    position: 'fixed', inset: '0', width: '100vw', height: '100vh',
+    zIndex: '0', pointerEvents: 'none'
+  });
+  doc.body.prepend(canvas);
+
+  const glow = doc.createElement('div');
+  glow.id = 'rx-cursor-glow';
+  glow.setAttribute('aria-hidden', 'true');
+  doc.body.prepend(glow);
+
+  const context = canvas.getContext('2d', { alpha: true });
+  const runtime = window.__rxParticles = {
+    ready: Boolean(context), canvas, glow, frame: 0, dispose: null
+  };
+  if (!context) return;
+
+  const count = 120;
+  const dots = [];
+  let width = Math.max(1, window.innerWidth);
+  let height = Math.max(1, window.innerHeight);
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mouseX = -1000, mouseY = -1000;
+  let smoothX = mouseX, smoothY = mouseY;
+  let scrollOffset = window.scrollY || 0;
+  let lastFrame = 0;
+  let elapsed = 0;
+
+  const random = (min, max) => min + Math.random() * (max - min);
+  function resize() {
+    width = Math.max(1, window.innerWidth);
+    height = Math.max(1, window.innerHeight);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!dots.length) {
+      for (let i = 0; i < count; i += 1) {
+        dots.push({
+          x: random(0, width), y: random(0, height),
+          vx: random(-4.2, 4.2), vy: random(-5.5, 2.5),
+          radius: random(.5, 1.8), phase: random(0, Math.PI * 2),
+          speed: random(.35, 1.0), green: Math.random() > .28
+        });
+      }
+    }
+  }
+
+  function render(delta = 0, time = 0) {
+    context.clearRect(0, 0, width, height);
+    const px = smoothX;
+    const py = smoothY;
+    const scrollShift = (scrollOffset % Math.max(1, height)) * -.012;
+
+    for (const dot of dots) {
+      if (!reduceMotion) {
+        dot.x += dot.vx * delta;
+        dot.y += dot.vy * delta;
+        if (dot.x < -8) dot.x = width + 8;
+        if (dot.x > width + 8) dot.x = -8;
+        if (dot.y < -8) dot.y = height + 8;
+        if (dot.y > height + 8) dot.y = -8;
+      }
+
+      let x = dot.x;
+      let y = (dot.y + scrollShift + height) % height;
+      const dx = x - px;
+      const dy = y - py;
+      const distance = Math.hypot(dx, dy);
+      if (!reduceMotion && distance < 140) {
+        const force = (1 - distance / 140) * 18 * delta;
+        x += (dx / (distance || 1)) * force;
+        y += (dy / (distance || 1)) * force;
+      }
+
+      const twinkle = reduceMotion ? .56 : (.36 + .34 * (0.5 + .5 * Math.sin(time * dot.speed + dot.phase)));
+      const proximity = distance < 140 ? (1 - distance / 140) * .42 : 0;
+      context.beginPath();
+      context.fillStyle = dot.green
+        ? 'rgba(124,227,90,' + Math.min(.95, twinkle + proximity) + ')'
+        : 'rgba(232,245,234,' + Math.min(.85, twinkle * .8 + proximity * .5) + ')';
+      context.shadowColor = dot.green ? 'rgba(124,227,90,.5)' : 'rgba(232,245,234,.3)';
+      context.shadowBlur = distance < 140 ? 9 : 3;
+      context.arc(x, y, dot.radius + proximity * .7, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    if (!reduceMotion && px > -500) {
+      context.shadowBlur = 0;
+      for (let i = 0; i < dots.length; i += 1) {
+        const a = dots[i];
+        const ax = a.x;
+        const ay = (a.y + scrollShift + height) % height;
+        const da = Math.hypot(ax - px, ay - py);
+        if (da > 140) continue;
+        for (let j = i + 1; j < dots.length; j += 1) {
+          const b = dots[j];
+          const bx = b.x;
+          const by = (b.y + scrollShift + height) % height;
+          const db = Math.hypot(bx - px, by - py);
+          if (db > 140) continue;
+          const between = Math.hypot(ax - bx, ay - by);
+          if (between < 82) {
+            context.strokeStyle = 'rgba(124,227,90,' + ((1 - between / 82) * .10) + ')';
+            context.lineWidth = .6;
+            context.beginPath();
+            context.moveTo(ax, ay);
+            context.lineTo(bx, by);
+            context.stroke();
+          }
+        }
+      }
+    }
+    context.shadowBlur = 0;
+  }
+
+  function tick(timestamp) {
+    if (doc.hidden) { runtime.frame = 0; return; }
+    const delta = lastFrame ? Math.min((timestamp - lastFrame) / 1000, .04) : .016;
+    lastFrame = timestamp;
+    elapsed += delta;
+    smoothX += (mouseX - smoothX) * .075;
+    smoothY += (mouseY - smoothY) * .075;
+    render(delta, elapsed);
+    runtime.frame = window.requestAnimationFrame(tick);
+  }
+  function start() {
+    if (reduceMotion) { render(0, 0); return; }
+    if (!doc.hidden && !runtime.frame) {
+      lastFrame = 0;
+      runtime.frame = window.requestAnimationFrame(tick);
+    }
+  }
+  function stop() {
+    if (runtime.frame) window.cancelAnimationFrame(runtime.frame);
+    runtime.frame = 0;
+  }
+  const onPointer = event => {
+    if (reduceMotion) return;
+    mouseX = event.clientX;
+    mouseY = event.clientY;
+    doc.body.classList.add('rx-pointer-active');
+    glow.style.setProperty('--rx-cursor-x', mouseX + 'px');
+    glow.style.setProperty('--rx-cursor-y', mouseY + 'px');
+  };
+  const onPointerLeave = () => {
+    mouseX = mouseY = -1000;
+    doc.body.classList.remove('rx-pointer-active');
+  };
+  const onScroll = () => { scrollOffset = window.scrollY || 0; };
+  const onResize = () => { resize(); if (reduceMotion) render(0, 0); };
+  const onVisibility = () => { if (doc.hidden) stop(); else start(); };
+
+  resize();
+  window.addEventListener('pointermove', onPointer, { passive: true });
+  window.addEventListener('pointerleave', onPointerLeave, { passive: true });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
+  doc.addEventListener('visibilitychange', onVisibility);
+  start();
+
+  runtime.dispose = () => {
+    stop();
+    window.removeEventListener('pointermove', onPointer);
+    window.removeEventListener('pointerleave', onPointerLeave);
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onResize);
+    doc.removeEventListener('visibilitychange', onVisibility);
+    canvas.remove();
+    glow.remove();
+    runtime.ready = false;
+  };
 })();
