@@ -30,6 +30,8 @@ The baseline contains the integrated Streamlit frontend and FastAPI backend, the
 
 PR #1 was closed without merging. It was an earlier frontend-only proposal superseded by the integrated work.
 
+This README and documentation refresh is proposed in [PR #16 — documentation refresh](https://github.com/pradyxn/RecallX/pull/16).
+
 ## Historical branches
 
 The following branch names were present during this inspection. Their existence does not imply that they are current or suitable as a new base:
