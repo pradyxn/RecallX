@@ -145,7 +145,7 @@ if compare_clicked:
         paired = st.session_state.setdefault("impact_runs", {})
         paired[selected_id] = {True: on_result, False: off_result}
         st.session_state["current_investigation"] = on_result if memory_enabled else off_result
-        st.toast("Memory ON/OFF pair completed", icon="✓")
+        st.toast("Memory ON/OFF pair completed", icon="✅")
     except APIError:
         st.error("The paired comparison failed. One or both investigations may need to be retried.")
 
@@ -212,7 +212,7 @@ def _render_investigation_progress(job_id: str, job_incident_id: str) -> None:
                 ] = result
                 st.session_state.pop("active_investigation_job", None)
                 st.session_state.pop("active_investigation_incident", None)
-                st.toast("Investigation complete · verify every hypothesis", icon="✓")
+                st.toast("Investigation complete · verify every hypothesis", icon="✅")
                 st.rerun()
             else:
                 st.error("The backend completed the job without an investigation result.")
