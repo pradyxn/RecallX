@@ -1,6 +1,6 @@
 # RecallX API and Data Contract
 
-**Status:** Existing request and response shapes remain backward-compatible. Any breaking change requires agreement from Pradyun and Maitreyi. The investigation job endpoints below are additive.
+**Status:** Existing request and response shapes remain backward-compatible. Any breaking change requires agreement from the maintainers. The investigation job endpoints below are additive.
 
 **Base URL:** `http://127.0.0.1:8000`  
 **API prefix:** `/api/v1`  
