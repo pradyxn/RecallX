@@ -30,6 +30,7 @@
     const activeRect = active.getBoundingClientRect();
     nav.style.setProperty('--nav-left', (activeRect.left - navRect.left) + 'px');
     nav.style.setProperty('--nav-width', activeRect.width + 'px');
+    nav.classList.add('rx-indicator-ready');
   }
 
   function animateRouteChange() {
