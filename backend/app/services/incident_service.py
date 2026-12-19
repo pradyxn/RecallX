@@ -345,16 +345,12 @@ class IncidentService:
             try:
                 memory_results = self._get_hindsight_memory().recall(
                     company_id=incident.company_id,
-                    query=" ".join(
-                        part for part in [
-                            incident.title,
-                            f"Service: {incident.service_name}.",
-                            f"Category: {incident.category}."
-                            if incident.category else None,
-                            f"Environment: {incident.environment}.",
-                            incident.sanitized_content,
-                        ]
-                        if part
+                    query=(
+                        f"{incident.title}. "
+                        f"Service: {incident.service_name}. "
+                        f"{f'Category: {incident.category}. ' if incident.category else ''}"
+                        f"Environment: {incident.environment}. "
+                        f"{incident.sanitized_content}"
                     ),
                     limit=5,
                 )
@@ -394,6 +390,7 @@ class IncidentService:
                         "id": str(memory_id),
                         "summary": str(memory_summary),
                         "memory_type": str(memory_type),
+                        "outcome": str(memory_outcome),
                         "source_incident_id": source_incident_id,
                     })
 
@@ -418,16 +415,22 @@ class IncidentService:
                             relevance_reason=(
                                 "Retrieved by Hindsight for the "
                                 "current incident query. Retrieval "
-                                "scores, when available, are evidence "
-                                "of retrieval relevance, not proof "
-                                "that the historical facts are verified."
+                                "scores, when available, indicate "
+                                "retrieval relevance, not proof that "
+                                "historical facts are verified."
                             ),
                             tags=list(getattr(memory, "tags", ()) or ()),
-                            service_name=getattr(memory, "service_name", None),
+                            service_name=getattr(
+                                memory, "service_name", None
+                            ),
                             category=getattr(memory, "category", None),
-                            environment=getattr(memory, "environment", None),
+                            environment=getattr(
+                                memory, "environment", None
+                            ),
                             scores=getattr(memory, "scores", None),
-                            proof_count=getattr(memory, "proof_count", None),
+                            proof_count=getattr(
+                                memory, "proof_count", None
+                            ),
                         )
                     )
 
@@ -603,56 +606,57 @@ class IncidentService:
 
             recommendation = row_to_recommendation(row)
 
-        # 2. Build feedback object.
+        # 2. Sanitize every feedback text field before persistence.
+        # Fail closed: if scanning fails, nothing is saved to SQLite or Hindsight.
 
-        outcome = FeedbackOutcome(request.outcome)
+        def sanitize_feedback_field(value):
+            if value is None:
+                return None
 
-        # Privacy scanning must happen before feedback persistence.
-        try:
-            def sanitize_feedback_field(value):
-                if value is None:
-                    return None
-
+            try:
                 result = self.privacy_scanner.sanitize(value)
                 sanitized = result.sanitized_text
-                counts = result.redactions_by_type
-                total = result.total_redactions
+                redactions_by_type = dict(result.redactions_by_type)
+                total_redactions = result.total_redactions
 
-                if not isinstance(sanitized, str) or not sanitized.strip():
+                if not isinstance(sanitized, str):
                     raise ValueError("Invalid sanitized feedback.")
 
                 if (
-                    not isinstance(total, int)
-                    or isinstance(total, bool)
-                    or total < 0
-                    or not isinstance(counts, Mapping)
+                    not isinstance(total_redactions, int)
+                    or isinstance(total_redactions, bool)
+                    or total_redactions < 0
                 ):
-                    raise ValueError("Invalid redaction metadata.")
+                    raise ValueError("Invalid redaction count.")
 
-                for kind, count in counts.items():
+                for redaction_type, count in redactions_by_type.items():
                     if (
-                        not isinstance(kind, str)
+                        not isinstance(redaction_type, str)
                         or not isinstance(count, int)
                         or isinstance(count, bool)
                         or count < 0
                     ):
-                        raise ValueError("Invalid redaction metadata.")
+                        raise ValueError("Invalid redaction summary.")
 
                 return sanitized
 
-            sanitized_reason = sanitize_feedback_field(request.reason)
-            sanitized_root_cause = sanitize_feedback_field(
-                request.confirmed_root_cause
-            )
-            sanitized_resolution = sanitize_feedback_field(request.resolution)
-            sanitized_modified_recommendation = sanitize_feedback_field(
-                request.modified_recommendation
-            )
+            except Exception:
+                raise PrivacyScanFailure(
+                    "Privacy scanning failed. Feedback was not saved."
+                ) from None
 
-        except Exception:
-            raise PrivacyScanFailure(
-                "Privacy scanning failed. Feedback was not saved."
-            ) from None
+        sanitized_reason = sanitize_feedback_field(request.reason)
+        sanitized_root_cause = sanitize_feedback_field(
+            request.confirmed_root_cause
+        )
+        sanitized_resolution = sanitize_feedback_field(request.resolution)
+        sanitized_modified_recommendation = sanitize_feedback_field(
+            request.modified_recommendation
+        )
+
+        # 3. Build feedback using sanitized values only.
+
+        outcome = FeedbackOutcome(request.outcome)
 
         feedback_id = generate_id()
         created_at = current_timestamp()
@@ -736,8 +740,8 @@ class IncidentService:
                         WHERE id = ?
                         """,
                         (
-                            sanitized_root_cause,
-                            sanitized_resolution,
+                            feedback.confirmed_root_cause,
+                            feedback.resolution,
                             incident_id,
                         ),
                     )
