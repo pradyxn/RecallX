@@ -386,19 +386,19 @@ The optional Overview button invokes scripts/seed_demo.py --intake-only: it crea
 
 The API prefix is /api/v1. When RECALLX_SHARED_ACCESS_TOKEN is set, every /api/* request must include X-RecallX-Token. GET /healthz is outside that middleware check.
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | /healthz | Database and provider configuration status |
-| GET | /api/v1/companies | List approved workspaces |
-| POST | /api/v1/incidents | Validate, sanitize and create an incident |
-| GET | /api/v1/incidents/{incident_id} | Retrieve incident, analysis, recommendations and feedback |
-| GET | /api/v1/companies/{company_id}/incidents | Filtered and paginated company history |
-| POST | /api/v1/incidents/{incident_id}/investigate | Synchronous investigation |
-| POST | /api/v1/incidents/{incident_id}/investigate/jobs | Queue a background investigation |
-| GET | /api/v1/investigations/{job_id} | Poll job state and progress |
-| POST | /api/v1/investigations/{job_id}/cancel | Request cooperative cancellation |
-| POST | /api/v1/incidents/{incident_id}/feedback | Save engineer outcome and attempt eligible retention |
-| GET | /api/v1/memories/search | Search Hindsight within an approved company scope |
+| Method | Path | Purpose | Auth |
+|---|---|---|---|
+| GET | /healthz | Database and provider configuration status | Public |
+| GET | /api/v1/companies | List approved workspaces | Optional shared token |
+| POST | /api/v1/incidents | Validate, sanitize and create an incident | Optional shared token |
+| GET | /api/v1/incidents/{incident_id} | Retrieve incident, analysis, recommendations and feedback | Optional shared token |
+| GET | /api/v1/companies/{company_id}/incidents | Filtered and paginated company history | Optional shared token |
+| POST | /api/v1/incidents/{incident_id}/investigate | Synchronous investigation | Optional shared token |
+| POST | /api/v1/incidents/{incident_id}/investigate/jobs | Queue a background investigation | Optional shared token |
+| GET | /api/v1/investigations/{job_id} | Poll job state and progress | Optional shared token |
+| POST | /api/v1/investigations/{job_id}/cancel | Request cooperative cancellation | Optional shared token |
+| POST | /api/v1/incidents/{incident_id}/feedback | Save engineer outcome and attempt eligible retention | Optional shared token |
+| GET | /api/v1/memories/search | Search Hindsight within an approved company scope | Optional shared token |
 
 See [API guide](docs/api.md) and the [canonical API contract](contracts/api_contract.md).
 
