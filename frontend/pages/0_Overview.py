@@ -94,24 +94,24 @@ resolved_count = status_counts.get("resolved", 0)
 resolution_rate = round((resolved_count / len(recent_items)) * 100) if recent_items else 0
 
 a, b, c, d = st.columns(4)
-_metric_icons = (
-    ("M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z", a),
-    ("m5 12 4 4L19 6", b),
-    ("M12 3 2.8 20h18.4L12 3Z M12 9v4m0 3h.01", c),
-    ("M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 3v9h9", d),
+_metric_cards = (
+    (a, "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z", "Total incidents", str(total_incidents)),
+    (b, "m5 12 4 4L19 6", "Resolved · latest 100", str(resolved_count)),
+    (c, "M12 3 2.8 20h18.4L12 3Z M12 9v4m0 3h.01", "Needs attention · latest 100", str(len(unresolved))),
+    (d, "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 3v9h9", "Recent resolution share", f"{resolution_rate}%"),
 )
-for icon_path, column in _metric_icons:
+for column, icon_path, label, value in _metric_cards:
     column.markdown(
+        '<div class="rx-metric-card">'
         '<span class="rx-stat-icon" aria-hidden="true">'
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
-        f'<path d="{icon_path}"/></svg></span>',
+        f'<path d="{icon_path}"/></svg></span>'
+        f'<span class="rx-metric-label">{escape(label)}</span>'
+        f'<strong class="rx-metric-value" data-testid="stMetricValue">{escape(value)}</strong>'
+        '</div>',
         unsafe_allow_html=True,
     )
-a.metric("Total incidents", total_incidents)
-b.metric("Resolved · latest 100", resolved_count)
-c.metric("Needs attention · latest 100", len(unresolved))
-d.metric("Recent resolution share", f"{resolution_rate}%")
 
 status_col, activity_col = st.columns([.8, 1.2], gap="large")
 with status_col:
@@ -136,7 +136,8 @@ with activity_col:
         with st.container(border=True):
             st.markdown(
                 '<div class="rx-incident-heading">'
-                '<span class="rx-icon-tile" aria-hidden="true">◈</span>'
+                '<span class="rx-icon-tile" aria-hidden="true">'
+                '<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#7CE35A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 20h18.4L12 3ZM12 9v4m0 3h.01"/></svg></span>'
                 f'<strong>{escape(str(item.get("title", "Incident")))}</strong></div>',
                 unsafe_allow_html=True,
             )

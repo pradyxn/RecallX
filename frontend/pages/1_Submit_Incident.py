@@ -51,7 +51,8 @@ with left:
     with glass_card():
         st.markdown(
             '<div class="rx-section-heading">'
-            '<span class="rx-icon-tile" aria-hidden="true">＋</span>'
+            '<span class="rx-icon-tile" aria-hidden="true">'
+            '<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#7CE35A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>'
             '<h3>Incident details</h3></div>',
             unsafe_allow_html=True,
         )
@@ -64,23 +65,26 @@ with left:
             ["Paste logs", "Upload .log / .txt"],
             horizontal=True,
         )
-        uploaded = st.file_uploader(
-            "Log file",
-            type=["log", "txt"],
-            disabled=input_source != "Upload .log / .txt",
-            help=f"UTF-8 text only · max {MAX_UPLOAD_BYTES:,} bytes",
-        )
-        manual_content = st.text_area(
-            "Incident logs / error context",
-            height=230,
-            placeholder="ERROR database connection timed out after 30000ms ...",
-            disabled=input_source != "Paste logs",
-        )
+        uploaded = None
+        manual_content = ""
+        if input_source == "Upload .log / .txt":
+            uploaded = st.file_uploader(
+                "Log file",
+                type=["log", "txt"],
+                help=f"UTF-8 text only · max {MAX_UPLOAD_BYTES:,} bytes",
+            )
+        else:
+            manual_content = st.text_area(
+                "Logs",
+                height=230,
+                placeholder="ERROR database connection timed out after 30000ms ...",
+            )
 
 with right:
     st.markdown(
-        '<div class="rx-section-heading">'
-        '<span class="rx-icon-tile" aria-hidden="true">⌕</span>'
+        '<div class="rx-section-heading rx-section-heading-seen">'
+        '<span class="rx-icon-tile" aria-hidden="true">'
+        '<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#7CE35A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
         '<h3>Seen before</h3></div>',
         unsafe_allow_html=True,
     )
@@ -88,8 +92,10 @@ with right:
     similar_query = " ".join(part.strip() for part in (title, service_name) if part.strip())
     if st.button(
         "Find similar past incidents",
+        type="primary",
         use_container_width=True,
         disabled=not bool(similar_query),
+        key="find_similar_incidents",
     ):
         try:
             with st.spinner("Searching company-scoped history…"):

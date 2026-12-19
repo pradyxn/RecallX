@@ -89,8 +89,9 @@ with left:
         st.error("This page of history is unavailable. Return to page 1 and retry.")
 
     history = history_response.get("items", [])
+    incident_word = "incident" if history_total == 1 else "incidents"
     st.caption(
-        f"{history_total} matching incidents · "
+        f"{history_total} matching {incident_word} · "
         f"page {int(history_page_number)} of {total_pages}"
     )
     if not history:
