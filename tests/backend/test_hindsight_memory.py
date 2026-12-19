@@ -409,3 +409,70 @@ def test_recall_preserves_finite_scores(configured_banks):
         "keyword": 0.73,
         "reranker": 0.64,
     }
+
+
+def test_recall_rejects_foreign_company_memory(configured_banks):
+    fake_memory = SimpleNamespace(
+        id="foreign-memory",
+        text="CloudWorks payment gateway incident.",
+        type="world",
+        metadata={
+            "company_id": "cloudworks",
+            "source_incident_id": "cloudworks-incident-001",
+        },
+        tags=[],
+        scores=None,
+        proof_count=None,
+    )
+
+    client = FakeHindsightClient(memories=[fake_memory])
+    memory = HindsightMemory(client=client)
+
+    results = memory.recall("technova", "payment gateway incident")
+
+    assert results == []
+
+
+def test_recall_accepts_matching_company_memory(configured_banks):
+    fake_memory = SimpleNamespace(
+        id="valid-memory",
+        text="TechNova database incident.",
+        type="world",
+        metadata={
+            "company_id": "technova",
+            "source_incident_id": "technova-incident-001",
+        },
+        tags=[],
+        scores=None,
+        proof_count=None,
+    )
+
+    client = FakeHindsightClient(memories=[fake_memory])
+    memory = HindsightMemory(client=client)
+
+    results = memory.recall("technova", "database incident")
+
+    assert len(results) == 1
+    assert results[0].id == "valid-memory"
+
+
+def test_recall_rejects_invalid_company_metadata(configured_banks):
+    fake_memory = SimpleNamespace(
+        id="invalid-company-memory",
+        text="Memory with invalid company attribution.",
+        type="world",
+        metadata={
+            "company_id": "unknown-company",
+            "source_incident_id": "incident-001",
+        },
+        tags=[],
+        scores=None,
+        proof_count=None,
+    )
+
+    client = FakeHindsightClient(memories=[fake_memory])
+    memory = HindsightMemory(client=client)
+
+    results = memory.recall("technova", "database incident")
+
+    assert results == []

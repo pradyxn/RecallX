@@ -171,8 +171,8 @@ def main() -> int:
     parser.add_argument("--retrieval-only", action="store_true", help="Skip creating and investigating evaluation incidents.")
     args = parser.parse_args()
 
-    if os.getenv("RECALLX_API_MODE", "mock").lower() != "real":
-        parser.error("Set RECALLX_API_MODE=real. Evaluation must use actual FastAPI and Hindsight results.")
+    if os.getenv("RECALLX_API_MODE", "mock").lower() != "live":
+        parser.error("Set RECALLX_API_MODE=live. Evaluation must use actual FastAPI and Hindsight results.")
     base_url = os.getenv("FRONTEND_BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
     report = {
         "generated_at": datetime.now(timezone.utc).isoformat(),

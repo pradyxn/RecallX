@@ -337,7 +337,10 @@ class HindsightMemory:
                 "Recall limit must be between 1 and 20."
             )
 
-        bank_id = self._get_bank_id(company_id)
+        # Normalize once and use the same company identity
+        # for bank selection and returned-memory validation.
+        requested_company_id = normalize_company_id(company_id)
+        bank_id = self._get_bank_id(requested_company_id)
 
         try:
             response = self._get_client().recall(
@@ -349,7 +352,10 @@ class HindsightMemory:
 
             results: list[RecalledMemory] = []
 
-            for memory in response.results[:limit]:
+            raw_results = getattr(response, "results", None) or []
+
+            for memory in raw_results:
+
                 metadata = getattr(
                     memory,
                     "metadata",
@@ -368,6 +374,31 @@ class HindsightMemory:
 
                 if not isinstance(metadata_dict, dict):
                     metadata_dict = {}
+
+                # Tenant attribution:
+                # - Explicit company metadata must be valid and match.
+                # - Explicit foreign-company memories are rejected.
+                # - Legacy memories without this field remain eligible
+                #   because retrieval was already scoped to the
+                #   approved company-specific bank.
+                if "company_id" in metadata_dict:
+                    raw_memory_company = metadata_dict.get("company_id")
+
+                    if (
+                        not isinstance(raw_memory_company, str)
+                        or not raw_memory_company.strip()
+                    ):
+                        continue
+
+                    try:
+                        memory_company_id = normalize_company_id(
+                            raw_memory_company
+                        )
+                    except ValueError:
+                        continue
+
+                    if memory_company_id != requested_company_id:
+                        continue
 
                 raw_tags = getattr(memory, "tags", None)
 
@@ -449,14 +480,26 @@ class HindsightMemory:
                             metadata_dict,
                             "environment",
                         ),
-                        scores=scores if any(
-                            value is not None for value in scores.values()
-                        ) else None,
+                        scores=(
+                            scores
+                            if any(
+                                value is not None
+                                for value in scores.values()
+                            )
+                            else None
+                        ),
                         proof_count=proof_count,
                     )
                 )
 
+                # Apply the limit after tenant filtering.
+                if len(results) >= limit:
+                    break
+
             return results
+
+        except HindsightOperationError:
+            raise
 
         except Exception as exc:
             raise HindsightOperationError(
