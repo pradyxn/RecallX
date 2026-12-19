@@ -183,6 +183,9 @@ def test_workspace_pages_share_the_compact_header_and_hero():
 def test_home_navigation_is_not_rendered_a_second_time_inside_landing():
     assert 'class="rx-legacy-nav"' in LANDING_SOURCE
     assert ".rx-legacy-nav { display: none !important; }" in (ASSETS / "landing.css").read_text(encoding="utf-8")
+    assert "rx-company-switcher" in PAGE_THEME_SOURCE
+    assert "rx-company-menu" in PAGE_THEME_SOURCE
+    assert "aria-pressed" in PAGE_THEME_SOURCE
     assert 'class="rx-footer-brand"' in LANDING_SOURCE
     assert 'href="/?page=home&rx_page=home"' in LANDING_SOURCE
 
