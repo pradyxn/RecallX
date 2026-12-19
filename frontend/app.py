@@ -23,16 +23,30 @@ st.set_page_config(
 PAGE_ROUTES = {
     "overview": "pages/0_Overview.py",
     "submit": "pages/1_Submit_Incident.py",
+    "investigate": "pages/2_AI_Investigation.py",
     "investigation": "pages/2_AI_Investigation.py",
     "memory": "pages/3_Memory_Explorer.py",
 }
-requested_route = str(st.query_params.get("rx_page", "")).strip().lower()
-target_page = PAGE_ROUTES.get(requested_route)
-if target_page:
-    del st.query_params["rx_page"]
-    st.switch_page(target_page)
-elif requested_route:
-    del st.query_params["rx_page"]
+# `page` is the canonical URL state. `rx_page` remains a compatibility alias
+# for links saved in older bookmarks and already-shared demo material.
+requested_route = str(
+    st.query_params.get("page", st.query_params.get("rx_page", "home"))
+).strip().lower() or "home"
+if requested_route == "home":
+    if st.query_params.get("page") != "home":
+        st.query_params["page"] = "home"
+    if "rx_page" in st.query_params:
+        del st.query_params["rx_page"]
+else:
+    target_page = PAGE_ROUTES.get(requested_route)
+    if target_page:
+        if st.query_params.get("page") != requested_route:
+            st.query_params["page"] = requested_route
+        if "rx_page" in st.query_params:
+            del st.query_params["rx_page"]
+        st.switch_page(target_page)
+    elif "rx_page" in st.query_params:
+        del st.query_params["rx_page"]
 
 
 def _retone_landing(source: str) -> str:
