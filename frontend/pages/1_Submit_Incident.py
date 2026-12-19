@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from html import escape
 import os
 import streamlit as st
 
@@ -111,7 +112,7 @@ with right:
                 st.markdown(
                     '<div class="rx-incident-heading">'
                     '<span class="rx-icon-tile" aria-hidden="true">◈</span>'
-                    f'<strong>{item.get("summary", "Historical incident")}</strong></div>',
+                    f'<strong>{escape(str(item.get("summary", "Historical incident")))}</strong></div>',
                     unsafe_allow_html=True,
                 )
                 st.caption(
