@@ -50,28 +50,7 @@ else:
 
 
 def _retone_landing(source: str) -> str:
-    """Apply the shared green palette without injecting a second navigation."""
-    palette = {
-        "#070816": "#020a05", "#10122a": "#06170a", "#f4f3ff": "#e9f8e9",
-        "#aaa9ca": "#8eae91", "#b7a7ff": "#b5f58a", "#a78bfa": "#6dc920",
-        "#9b8cff": "#6dc920", "#8876ff": "#22c55e", "#7665ff": "#22c55e",
-        "#67e8f9": "#22c55e", "#4639bd": "#0b3119", "#24264a": "#0b3119",
-        "#34365f": "#224b26", "#2d3059": "#15391c", "#202343": "#0b3119",
-        "#1d2040": "#12351a", "#24204f": "#153e19", "#d5caff": "#c8f5ac",
-        "#d7ceff": "#c8f5ac", "#d6ceff": "#c8f5ac", "#3c376e": "#376b2d",
-        "#141638": "#09210e", "#0f1027": "#041507", "#c0bfe0": "#b8d0b9",
-        "#c4baff": "#c7f6ab", "#c8c6e8": "#acc9ae", "#f3eeff": "#edffea",
-        "#f7f4ff": "#f1ffef", "#9fb1a8": "#90ae91", "#4b6a5a": "#345d37",
-        "#5b54a1": "#4f8a39",
-    }
-    for old, new in palette.items():
-        source = source.replace(old, new)
-    source = re.sub(r'<nav aria-label="Primary">.*?</nav>', "", source, count=1, flags=re.DOTALL)
-    source = source.replace("'Oxanium','Arial Narrow',sans-serif", "'Inter',sans-serif")
-    source = source.replace("'Oxanium',sans-serif", "'Inter',sans-serif")
-    source = re.sub(r'<canvas class="gl[^"]*"[^>]*></canvas>', "", source)
-    source = source.replace("Every incident leaves<br>a <span>smarter team</span> behind.",
-                            "Every incident leaves<br>a <span>smarter team</span> behind.")
+    """Return the landing source unchanged; colors come from shared CSS tokens."""
     return source
 
 
