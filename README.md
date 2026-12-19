@@ -402,6 +402,14 @@ The API prefix is /api/v1. When RECALLX_SHARED_ACCESS_TOKEN is set, every /api/*
 
 See [API guide](docs/api.md) and the [canonical API contract](contracts/api_contract.md).
 
+~~~bash
+curl -X POST http://127.0.0.1:8000/api/v1/incidents -H "Content-Type: application/json" -d '{"company_id":"technova","title":"Database timeout","service_name":"order-service","environment":"production-simulated","source_type":"manual","content":"ERROR connection timeout"}'
+curl -X POST http://127.0.0.1:8000/api/v1/incidents/INCIDENT_UUID/investigate -H "Content-Type: application/json" -d '{"memory_enabled":true}'
+curl -X POST http://127.0.0.1:8000/api/v1/incidents/INCIDENT_UUID/feedback -H "Content-Type: application/json" -d '{"outcome":"attempted_failed","reason":"The attempted check did not resolve the synthetic incident."}'
+curl -G http://127.0.0.1:8000/api/v1/memories/search --data-urlencode "company_id=technova" --data-urlencode "q=database timeout" --data-urlencode "limit=5"
+~~~
+
+
 ## Testing and quality
 
 CI runs on Python 3.11. It installs requirements.txt and runs python scripts/run_checks.py, which performs Python compilation, the full pytest suite and Git whitespace checks.
