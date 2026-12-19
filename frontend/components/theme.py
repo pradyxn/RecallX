@@ -147,20 +147,29 @@ def _render_workspace(companies: list[dict]) -> None:
     route = "investigate" if route == "investigation" else route
     route_alias = "investigation" if route == "investigate" else route
     links = []
+    menu_links = []
     for company_id, name in names.items():
         slug = workspace_query_slug(name)
         active = company_id == selected
         classes = "rx-company-link is-active" if active else "rx-company-link"
         aria = ' aria-pressed="true"' if active else ' aria-pressed="false"'
         href = f"/?page={escape(route)}&rx_page={escape(route_alias)}&company={escape(slug)}"
-        links.append(
-            f'<a class="{classes}" href="{href}" target="_self"{aria}>'
+        link = f'<a class="{classes}" href="{href}" target="_self"{aria}>{escape(name)}</a>'
+        links.append(link)
+        menu_links.append(
+            f'<a class="rx-company-menu-link" href="{href}" target="_self"{aria}>'
             f'{escape(name)}</a>'
         )
     st.markdown(
+        '<div class="rx-company-controls">'
         '<div class="rx-company-switcher" role="group" aria-label="Company workspace">'
         + "".join(links)
-        + "</div>",
+        + "</div>"
+        '<details class="rx-company-menu">'
+        f'<summary>{escape(names[selected])}</summary>'
+        '<div class="rx-company-menu-list">'
+        + "".join(menu_links)
+        + "</div></details></div>",
         unsafe_allow_html=True,
     )
 
