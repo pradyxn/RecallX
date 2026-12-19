@@ -205,7 +205,7 @@ def apply_theme(active_page: str = "Overview") -> None:
             st.query_params["company"] = company_slug
 
     with st.container(key="rx-topbar"):
-        left, middle, right = st.columns([1.45, 2.9, 2.0], gap="medium", vertical_alignment="center")
+        left, middle, right = st.columns([1.2, 2.8, 1.2], gap="medium", vertical_alignment="center")
         with left:
             selected_company_name = company_names.get(str(st.session_state.get("workspace")), "CloudWorks")
             selected_company_slug = workspace_query_slug(selected_company_name)
