@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import datetime
+from html import escape
 import os
 from pathlib import Path
 import subprocess
@@ -136,7 +137,7 @@ with activity_col:
             st.markdown(
                 '<div class="rx-incident-heading">'
                 '<span class="rx-icon-tile" aria-hidden="true">◈</span>'
-                f'<strong>{item.get("title", "Incident")}</strong></div>',
+                f'<strong>{escape(str(item.get("title", "Incident")))}</strong></div>',
                 unsafe_allow_html=True,
             )
             st.caption(
