@@ -59,6 +59,7 @@ class MockAPI:
         self.recommendations: dict[str, dict] = {}
         self.feedback: list[dict] = []
         self.memories: list[dict] = []
+        self.investigation_jobs: dict[str, dict] = {}
 
     def health(self) -> dict:
         return {"status": "ok", "version": "1.0.0"}
@@ -201,6 +202,68 @@ class MockAPI:
             "warnings": ["DEMO/MOCK DATA: analysis and memory retrieval are simulated."] ,
         }
 
+    def start_investigation_job(self, incident_id: str, payload: dict) -> dict:
+        """Simulate an asynchronous investigation without presenting it as live AI."""
+        if incident_id not in self.incidents:
+            raise APIError("Incident not found.", 404, "NOT_FOUND")
+        job_id = str(uuid4())
+        result = self.investigate(incident_id, payload)
+        stages = [
+            ("sanitizing", 12),
+            ("recalling_memory", 34),
+            ("analysing", 58),
+            ("ranking_hypotheses", 86),
+            ("complete", 100),
+        ]
+        self.investigation_jobs[job_id] = {
+            "job_id": job_id,
+            "incident_id": incident_id,
+            "status": "running",
+            "stage": "sanitizing",
+            "progress": 12,
+            "memory_enabled": bool(payload.get("memory_enabled")),
+            "result": result,
+            "error": None,
+            "stages": stages,
+            "stage_index": 0,
+            "created_at": _now(),
+            "updated_at": _now(),
+        }
+        return self.get_investigation_job(job_id)
+
+    def get_investigation_job(self, job_id: str) -> dict:
+        """Advance one synthetic stage per poll; all output remains visibly mock."""
+        job = self.investigation_jobs.get(job_id)
+        if job is None:
+            raise APIError("Investigation job not found.", 404, "NOT_FOUND")
+        if job["status"] == "running":
+            job["stage_index"] = min(job["stage_index"] + 1, len(job["stages"]) - 1)
+            stage, progress = job["stages"][job["stage_index"]]
+            job["stage"] = stage
+            job["progress"] = progress
+            if stage == "complete":
+                job["status"] = "complete"
+            job["updated_at"] = _now()
+        return {
+            key: deepcopy(value)
+            for key, value in job.items()
+            if key not in {"stages", "stage_index"}
+        }
+
+    def cancel_investigation_job(self, job_id: str) -> dict:
+        """Cancel a synthetic job before exposing its simulated result."""
+        job = self.investigation_jobs.get(job_id)
+        if job is None:
+            raise APIError("Investigation job not found.", 404, "NOT_FOUND")
+        if job["status"] != "complete":
+            job["status"] = "cancelled"
+            job["stage"] = "cancelled"
+            job["progress"] = 100
+            job["result"] = None
+            job["error"] = "Mock investigation cancelled."
+            job["updated_at"] = _now()
+        return self.get_investigation_job(job_id)
+
     def submit_feedback(self, incident_id: str, payload: dict) -> dict:
         incident = self.incidents.get(incident_id)
         if not incident:
@@ -285,20 +348,60 @@ class MockAPI:
             "feedback": feedback,
         }
 
-    def list_incidents(self, company_id: str, limit: int = 50) -> dict:
+    def list_incidents(
+        self,
+        company_id: str,
+        limit: int = 50,
+        offset: int = 0,
+        q: str = "",
+        status: str | None = None,
+        severity: str | None = None,
+        service: str | None = None,
+        sort: str = "newest",
+    ) -> dict:
+        """Return filtered, paginated incidents from synthetic session state."""
         if company_id not in {"technova", "cloudworks"}:
             raise APIError("Unknown company.", 400, "INVALID_REQUEST")
+        if sort not in {"newest", "oldest", "severity"}:
+            raise APIError("Unsupported incident sort order.", 422, "VALIDATION_ERROR")
+        if status not in {None, "submitted", "investigated", "resolved", "unresolved"}:
+            raise APIError("Unsupported incident status filter.", 422, "VALIDATION_ERROR")
+        if severity not in {None, "critical", "high", "medium", "low"}:
+            raise APIError("Unsupported severity filter.", 422, "VALIDATION_ERROR")
+
         items = []
-        for item in sorted(self.incidents.values(), key=lambda row: row["created_at"], reverse=True):
+        needle = (q or "").strip().lower()
+        for item in self.incidents.values():
             if item["company_id"] != company_id:
                 continue
+            if needle and needle not in " ".join(
+                str(item.get(key) or "") for key in ("title", "service_name", "status")
+            ).lower():
+                continue
+            if status and item.get("status") != status:
+                continue
+            if severity and item.get("severity") != severity:
+                continue
+            if service and item.get("service_name") != service:
+                continue
             items.append({key: item.get(key) for key in (
-                "id", "title", "service_name", "category", "severity", "status",
-                "root_cause_status", "confirmed_root_cause", "resolution", "created_at"
+                "id", "company_id", "title", "service_name", "environment",
+                "category", "severity", "status", "root_cause_status",
+                "confirmed_root_cause", "resolution", "created_at"
             )})
-            if len(items) >= max(1, min(int(limit), 100)):
-                break
-        return {"items": items}
+
+        if sort == "oldest":
+            items.sort(key=lambda item: item.get("created_at") or "")
+        elif sort == "severity":
+            rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+            items.sort(key=lambda item: (rank.get(item.get("severity"), 4), item.get("created_at") or ""), reverse=False)
+        else:
+            items.sort(key=lambda item: item.get("created_at") or "", reverse=True)
+
+        total = len(items)
+        safe_limit = max(1, min(int(limit), 100))
+        safe_offset = max(0, int(offset))
+        return {"items": items[safe_offset:safe_offset + safe_limit], "total": total}
 
     def search_memories(self, company_id: str, q: str, limit: int = 5) -> dict:
         if company_id not in {"technova", "cloudworks"}:

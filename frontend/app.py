@@ -1,5 +1,8 @@
-"""RecallX immersive platform overview."""
-import os
+"""RecallX landing experience and top-level Streamlit route bridge."""
+
+from __future__ import annotations
+
+import re
 import sys
 from pathlib import Path
 
@@ -7,9 +10,8 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from frontend.components.landing import render_landing_page
-from frontend.components.theme import _CSS_PATH
-
+from frontend.components import landing as landing_component
+from frontend.components.theme import apply_theme
 
 st.set_page_config(
     page_title="RecallX | AI Incident Response & Learning",
@@ -18,46 +20,49 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# The landing page renders in the main document. Its native anchors use
-# query routes handled here and switched through Streamlit's page registry.
 PAGE_ROUTES = {
     "overview": "pages/0_Overview.py",
     "submit": "pages/1_Submit_Incident.py",
     "investigation": "pages/2_AI_Investigation.py",
     "memory": "pages/3_Memory_Explorer.py",
 }
-requested_route = st.query_params.get("rx_page", "")
-target_page = PAGE_ROUTES.get(str(requested_route).strip().lower())
+requested_route = str(st.query_params.get("rx_page", "")).strip().lower()
+target_page = PAGE_ROUTES.get(requested_route)
 if target_page:
     del st.query_params["rx_page"]
     st.switch_page(target_page)
 elif requested_route:
     del st.query_params["rx_page"]
 
-# Keep the landing as the single visual navigation surface. Do not add a
-# second Streamlit toolbar above it: the original pill navbar is part of the
-# landing design and all navigation actions are routed through PAGE_ROUTES.
-st.markdown(f"<style>{_CSS_PATH.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
-st.markdown(
-    """<style>
-    [data-testid="stMainBlockContainer"]{max-width:100%!important;padding:0!important}
-    [data-testid="stHeader"]{display:none}
-    [data-testid="stMain"]{overflow-y:auto!important;overflow-x:hidden!important;min-height:0;overscroll-behavior-y:contain}
-    </style>""",
-    unsafe_allow_html=True,
-)
 
-with st.sidebar:
-    st.markdown("# ◈ RecallX")
-    st.caption("AI INCIDENT RESPONSE & LEARNING")
-    mode = os.getenv("RECALLX_API_MODE", "mock").strip().lower()
-    if mode == "mock":
-        st.warning("DEMO / MOCK DATA\n\nAnalysis and memory are simulated. No real Groq or Hindsight calls are made.")
-    else:
-        st.success("REAL API MODE")
-    st.page_link("pages/0_Overview.py", label="Overview")
-    st.page_link("pages/1_Submit_Incident.py", label="Submit incident", icon="📝")
-    st.page_link("pages/2_AI_Investigation.py", label="AI investigation", icon="🔍")
-    st.page_link("pages/3_Memory_Explorer.py", label="Memory explorer", icon="🧠")
+def _retone_landing(source: str) -> str:
+    """Apply the shared green palette without injecting a second navigation."""
+    palette = {
+        "#070816": "#020a05", "#10122a": "#06170a", "#f4f3ff": "#e9f8e9",
+        "#aaa9ca": "#8eae91", "#b7a7ff": "#b5f58a", "#a78bfa": "#6dc920",
+        "#9b8cff": "#6dc920", "#8876ff": "#22c55e", "#7665ff": "#22c55e",
+        "#67e8f9": "#22c55e", "#4639bd": "#0b3119", "#24264a": "#0b3119",
+        "#34365f": "#224b26", "#2d3059": "#15391c", "#202343": "#0b3119",
+        "#1d2040": "#12351a", "#24204f": "#153e19", "#d5caff": "#c8f5ac",
+        "#d7ceff": "#c8f5ac", "#d6ceff": "#c8f5ac", "#3c376e": "#376b2d",
+        "#141638": "#09210e", "#0f1027": "#041507", "#c0bfe0": "#b8d0b9",
+        "#c4baff": "#c7f6ab", "#c8c6e8": "#acc9ae", "#f3eeff": "#edffea",
+        "#f7f4ff": "#f1ffef", "#9fb1a8": "#90ae91", "#4b6a5a": "#345d37",
+        "#5b54a1": "#4f8a39",
+    }
+    for old, new in palette.items():
+        source = source.replace(old, new)
+    source = re.sub(r'<nav aria-label="Primary">.*?</nav>', "", source, count=1, flags=re.DOTALL)
+    source = source.replace("'Oxanium','Arial Narrow',sans-serif", "'Inter',sans-serif")
+    source = source.replace("'Oxanium',sans-serif", "'Inter',sans-serif")
+    source = re.sub(r'<canvas class="gl[^"]*"[^>]*></canvas>', "", source)
+    source = source.replace("Every incident leaves<br>a <span>smarter team</span> behind.",
+                            "Every incident leaves<br>a <span>smarter team</span> behind.")
+    return source
 
-render_landing_page()
+
+landing_component.LANDING_HTML = _retone_landing(landing_component.LANDING_HTML)
+
+# The same shared header and bottom dock are used across all five routes.
+apply_theme("Home")
+landing_component.render_landing_page()

@@ -1,10 +1,11 @@
 # RecallX API and Data Contract
 
-**Status:** Frozen shared contract. Any alteration requires agreement from Pradyun and Maitreyi before implementation.
+**Status:** Existing request and response shapes remain backward-compatible. Any breaking change requires agreement from Pradyun and Maitreyi. The investigation job endpoints below are additive.
 
 **Base URL:** `http://127.0.0.1:8000`  
 **API prefix:** `/api/v1`  
 **Content type:** JSON unless otherwise stated.
+**Optional authentication:** When `RECALLX_SHARED_ACCESS_TOKEN` is configured on the backend, API requests (except `/healthz`) must include `X-RecallX-Token`. Authentication is disabled by default. The shared token is not a Groq or Hindsight credential.
 
 ## 1. Company model
 
@@ -81,7 +82,7 @@ Raw incident content must not be stored in SQLite or application logs. Only sani
 
 ### Hindsight memory metadata
 
-Where supported by the actual Hindsight API, retain: `company_id`, `source_incident_id`, `service_name`, `incident_category`, `environment`, original recommendation, feedback outcome, confirmed root cause, successful resolution, failure context, and lesson learned. Never store secrets or unredacted logs in Hindsight. Incident content is scanned by Privacy Guard before persistence and provider calls. Outstanding implementation requirement: engineer-entered feedback fields (reason, confirmed root cause, resolution, and modified recommendation) must also pass through Privacy Guard before Hindsight retention; do not submit sensitive values in those fields until this is implemented.
+Where supported by the actual Hindsight API, retain: `company_id`, `source_incident_id`, `service_name`, `incident_category`, `environment`, original recommendation, feedback outcome, confirmed root cause, successful resolution, failure context, and lesson learned. Never store secrets or unredacted logs in Hindsight. Incident content is scanned by Privacy Guard before persistence and provider calls. Engineer-entered feedback fields (`reason`, `confirmed_root_cause`, `resolution`, and `modified_recommendation`) pass through Privacy Guard before SQLite persistence and Hindsight retention. If scanning fails, feedback is not saved or retained.
 
 SQLite is authoritative for incident records, recommendation status, and verification status. Hindsight is the persistent learned-knowledge and retrieval layer.
 
@@ -94,9 +95,16 @@ Response `200`:
 ```json
 {
   "status": "ok",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "mode": "live",
+  "db": { "status": "ok" },
+  "groq": { "status": "configured" },
+  "hindsight": { "status": "configured" },
+  "checked_at": "ISO-8601"
 }
 ```
+
+`db.status` is `ok` or `unavailable`; provider status is `configured` or `missing`. This endpoint reports readiness/configuration only and never returns credentials or memory-bank IDs.
 
 ### `GET /api/v1/companies`
 
@@ -222,6 +230,45 @@ Response:
 
 If memory is disabled, `recalled_memories` must be an empty array and no historical memories may be injected into the LLM analysis. Do not fabricate Hindsight retrieval results, memory references, or relevance scores.
 
+### Background investigation jobs (additive)
+
+The synchronous POST /api/v1/incidents/{incident_id}/investigate endpoint remains supported. Streamlit uses the following job endpoints to show real backend stage updates and offer cooperative cancellation.
+
+#### POST /api/v1/incidents/{incident_id}/investigate/jobs
+
+Request body is identical to the synchronous investigate endpoint:
+
+```json
+{ "memory_enabled": true }
+```
+
+Response 202:
+
+```json
+{
+  "job_id": "UUID",
+  "incident_id": "UUID",
+  "status": "queued",
+  "stage": "queued",
+  "progress": 0,
+  "memory_enabled": true,
+  "result": null,
+  "error": null,
+  "created_at": "ISO-8601",
+  "updated_at": "ISO-8601"
+}
+```
+
+#### GET /api/v1/investigations/{job_id}
+
+Returns the same job object while work proceeds. Status is one of queued, running, cancel_requested, complete, failed, or cancelled. Stage is one of sanitizing, recalling_memory, analysing, ranking_hypotheses, complete, failed, or cancelled. Progress is an integer from 0 to 100. On completion, result contains the same response shape as the synchronous investigation endpoint.
+
+#### POST /api/v1/investigations/{job_id}/cancel
+
+Requests cooperative cancellation. A currently running provider request cannot be forcefully interrupted; the backend checks the cancellation request at stage boundaries and does not persist the analysis if cancellation is pending before result persistence. Response is the updated job object.
+
+Job state is held in the FastAPI process memory. A backend restart clears active and completed job polling records; SQLite incident records are unaffected. A multi-instance deployment requires a shared job store before horizontal scaling.
+
 ### `POST /api/v1/incidents/{incident_id}/feedback`
 
 Request:
@@ -265,28 +312,41 @@ Relevant successful and unsuccessful outcomes are retained in Hindsight with con
 
 Returns the incident, analysis, recommendations, and feedback associated with it.
 
-### `GET /api/v1/companies/{company_id}/incidents?limit=50`
+### `GET /api/v1/companies/{company_id}/incidents`
 
-Returns incident history for the selected company. Each item includes the fields below:
+Returns one page of company-scoped history. All query parameters are optional:
+
+| Parameter | Meaning |
+|---|---|
+| `limit` | Page size, 1–100 (default 10) |
+| `offset` | Zero-based offset (default 0) |
+| `q` | Search title, service, or status (max 160 characters) |
+| `status` | `submitted`, `investigated`, `resolved`, or `unresolved` |
+| `severity` | `critical`, `high`, `medium`, or `low` |
+| `service` | Exact service-name filter |
+| `sort` | `newest` (default), `oldest`, or `severity` |
+
+The response includes the total number of matching records before pagination:
 
 ```json
 {
+  "total": 127,
   "items": [
     {
       "id": "UUID",
+      "company_id": "technova",
       "title": "Order service timeout",
       "service_name": "order-service",
-      "category": "database",
+      "environment": "production-simulated",
+      "created_at": "ISO-8601",
       "severity": "high",
-      "status": "resolved",
-      "root_cause_status": "confirmed",
-      "confirmed_root_cause": "Connection pool exhaustion",
-      "resolution": "Corrected pool configuration",
-      "created_at": "ISO-8601"
+      "status": "unresolved"
     }
   ]
 }
 ```
+
+The endpoint always filters by the path's approved company ID before applying caller-supplied filters.
 
 ### `GET /api/v1/memories/search?company_id=technova&q=database%20timeout&limit=5`
 
@@ -328,6 +388,7 @@ Expected HTTP status codes:
 | Status | Code |
 |---|---|
 | 400 | `INVALID_REQUEST` |
+| 401 | `HTTP_ERROR` (shared token missing or invalid) |
 | 404 | `NOT_FOUND` |
 | 413 | `CONTENT_TOO_LARGE` |
 | 422 | `VALIDATION_ERROR` |
@@ -350,7 +411,7 @@ The backend Privacy Guard scans and redacts at least:
 
 Stable module interface: `backend/app/security/privacy_guard.py` exposes `PrivacyGuard`, `RedactionResult`, and `PrivacyScanError`. `PrivacyGuard.sanitize(text: str)` returns a `RedactionResult` with `sanitized_text`, `redactions_by_type`, and `total_redactions`.
 
-If scanning fails, raise `PrivacyScanError`, do not persist raw incident content, do not call Groq, do not call Hindsight, and return a safe error response. Regex redaction is a basic privacy layer, not a guarantee against every possible secret leak. Backend scanning is mandatory; frontend-only redaction is insufficient.
+If scanning fails, raise `PrivacyScanError`, do not persist raw incident content, do not call Groq, do not call Hindsight, and return a safe error response. Feedback free-text fields are sanitized before persistence and retention. Regex redaction is a basic privacy layer, not a guarantee against every possible secret leak. Backend scanning is mandatory; frontend-only redaction is insufficient.
 
 ## 6. Fixed demonstration cases
 
