@@ -7,6 +7,16 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+  // Preserve the active company when a Home CTA switches workspace pages.
+  const activeCompany = new URLSearchParams(window.location.search).get('company') || 'cloudworks';
+  root.querySelectorAll('a[href^="/?page="]').forEach(link => {
+    const destination = new URL(link.getAttribute('href'), window.location.origin);
+    if (!destination.searchParams.has('company')) {
+      destination.searchParams.set('company', activeCompany);
+      link.setAttribute('href', destination.pathname + destination.search);
+    }
+  });
+
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
