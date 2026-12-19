@@ -131,31 +131,38 @@ def _render_dock(active_page: str) -> None:
 
 
 def _render_workspace(companies: list[dict]) -> None:
-    """Keep the current company in session state and the URL on every page."""
+    """Render a URL-backed company switcher so browser history restores selection."""
     if not companies:
         return
     names = {str(item["id"]): str(item["name"]) for item in companies}
-    current = resolve_workspace(
+    selected = resolve_workspace(
         st.session_state.get("workspace"),
         names,
         st.query_params.get("company"),
     )
-    if current is None:
+    if selected is None:
         return
-    if st.session_state.get("_rx_workspace") not in names:
-        st.session_state["_rx_workspace"] = current
-    selected = st.segmented_control(
-        "Company",
-        options=list(names),
-        format_func=names.get,
-        key="_rx_workspace",
-        label_visibility="collapsed",
-    )
-    selected = selected if selected in names else current
     st.session_state["workspace"] = selected
-    slug = workspace_query_slug(names[selected])
-    if st.query_params.get("company") != slug:
-        st.query_params["company"] = slug
+    route = str(st.query_params.get("page") or st.session_state.get("rx_current_page") or "home")
+    route = "investigate" if route == "investigation" else route
+    route_alias = "investigation" if route == "investigate" else route
+    links = []
+    for company_id, name in names.items():
+        slug = workspace_query_slug(name)
+        active = company_id == selected
+        classes = "rx-company-link is-active" if active else "rx-company-link"
+        aria = ' aria-pressed="true"' if active else ' aria-pressed="false"'
+        href = f"/?page={escape(route)}&rx_page={escape(route_alias)}&company={escape(slug)}"
+        links.append(
+            f'<a class="{classes}" href="{href}" target="_self"{aria}>'
+            f'{escape(name)}</a>'
+        )
+    st.markdown(
+        '<div class="rx-company-switcher" role="group" aria-label="Company workspace">'
+        + "".join(links)
+        + "</div>",
+        unsafe_allow_html=True,
+    )
 
 
 def apply_theme(active_page: str = "Overview") -> None:
@@ -182,9 +189,6 @@ def apply_theme(active_page: str = "Overview") -> None:
         company_names,
         st.query_params.get("company"),
     )
-    widget_company = st.session_state.get("_rx_workspace")
-    if widget_company in company_names:
-        selected_company = widget_company
     if selected_company:
         st.session_state["workspace"] = selected_company
         company_slug = workspace_query_slug(company_names[selected_company])
@@ -194,10 +198,11 @@ def apply_theme(active_page: str = "Overview") -> None:
     with st.container(key="rx-topbar"):
         left, middle, right = st.columns([1.45, 2.9, 2.0], gap="medium", vertical_alignment="center")
         with left:
+            selected_company_name = company_names.get(str(st.session_state.get("workspace")), "CloudWorks")
+            selected_company_slug = workspace_query_slug(selected_company_name)
             st.markdown(
                 '<a class="rx-brand-link" href="/?page=home&company='
-                + escape(workspace_query_slug(next((str(item.get("name")) for item in companies
-                    if str(item.get("id")) == str(st.session_state.get("workspace"))), "CloudWorks")))
+                + escape(selected_company_slug)
                 + '" target="_self" aria-label="RecallX Home">'
                 '<span class="rx-brand">RECALL<span>X</span></span></a>'
                 '<div class="rx-brand-subtitle">Incident response / organizational memory</div>',
