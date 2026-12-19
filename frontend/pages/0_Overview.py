@@ -103,7 +103,14 @@ with status_col:
     st.markdown("### Incident status")
     if recent_items:
         for key, count in status_counts.most_common():
-            st.progress(count / max(1, len(recent_items)), text=f"{key.replace('_', ' ').title()} · {count}")
+            st.markdown(
+                '<div class="rx-status-row">'
+                f'<span><i class="rx-status-dot"></i>{key.replace("_", " ").title()}</span>'
+                f'<strong>{count}</strong></div>',
+                unsafe_allow_html=True,
+            )
+            # Keep the label outside the progress track for readable contrast.
+            st.progress(count / max(1, len(recent_items)))
     else:
         empty_state("No activity yet", "Submit a synthetic or live incident to populate this overview.")
 with activity_col:
