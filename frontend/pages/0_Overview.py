@@ -93,6 +93,20 @@ resolved_count = status_counts.get("resolved", 0)
 resolution_rate = round((resolved_count / len(recent_items)) * 100) if recent_items else 0
 
 a, b, c, d = st.columns(4)
+_metric_icons = (
+    ("M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z", a),
+    ("m5 12 4 4L19 6", b),
+    ("M12 3 2.8 20h18.4L12 3Z M12 9v4m0 3h.01", c),
+    ("M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 3v9h9", d),
+)
+for icon_path, column in _metric_icons:
+    column.markdown(
+        '<span class="rx-stat-icon" aria-hidden="true">'
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+        f'<path d="{icon_path}"/></svg></span>',
+        unsafe_allow_html=True,
+    )
 a.metric("Total incidents", total_incidents)
 b.metric("Resolved · latest 100", resolved_count)
 c.metric("Needs attention · latest 100", len(unresolved))
@@ -119,7 +133,12 @@ with activity_col:
         empty_state("No unresolved high-priority incidents", "New high-severity or unresolved records will appear here.")
     for item in unresolved[:5]:
         with st.container(border=True):
-            st.markdown(f"**{item.get('title', 'Incident')}**")
+            st.markdown(
+                '<div class="rx-incident-heading">'
+                '<span class="rx-icon-tile" aria-hidden="true">◈</span>'
+                f'<strong>{item.get("title", "Incident")}</strong></div>',
+                unsafe_allow_html=True,
+            )
             st.caption(
                 f"{item.get('service_name', 'Unknown service')} · "
                 f"{str(item.get('severity') or 'unset').upper()} · "
@@ -210,7 +229,12 @@ for item in visible:
     with st.container(border=True):
         title_col, meta_col = st.columns([2.2, 1])
         with title_col:
-            st.markdown(f"**{item.get('title', 'Incident')}**")
+            st.markdown(
+                '<div class="rx-incident-heading">'
+                '<span class="rx-icon-tile" aria-hidden="true">◈</span>'
+                f'<strong>{item.get("title", "Incident")}</strong></div>',
+                unsafe_allow_html=True,
+            )
             st.caption(f"{item.get('service_name', 'Unknown service')} · {item.get('created_at', '')}")
         with meta_col:
             st.caption(
