@@ -922,3 +922,41 @@ body.rx-pointer-active #rx-cursor-glow { opacity: 1; }
 
 /* The fixed canvas is the only full-screen motion layer behind page content. */
 .stApp::before { display: none !important; }
+
+
+/* Compact icon-first metadata for operational cards and empty states. */
+.rx-stat-icon {
+  display:inline-grid; place-items:center; width:30px; height:30px; margin:0 0 7px;
+  border:1px solid var(--border); border-radius:10px;
+  background:rgba(124,227,90,.075); color:var(--accent);
+}
+.rx-stat-icon svg { width:17px; height:17px; }
+.rx-incident-heading,.rx-section-heading {
+  display:flex; align-items:center; gap:10px; min-width:0; margin:0 0 8px;
+}
+.rx-incident-heading strong,.rx-section-heading h3 {
+  min-width:0; margin:0; color:var(--text);
+  font:600 14px/1.35 'Inter',sans-serif; letter-spacing:-.015em;
+}
+.rx-incident-heading .rx-icon-tile,.rx-section-heading .rx-icon-tile {
+  flex:0 0 30px; width:30px; height:30px; font:600 16px/1 'Inter',sans-serif;
+}
+.rx-empty {
+  position:relative; overflow:hidden;
+  border:1px dashed transparent;
+  background:
+    linear-gradient(160deg,rgba(7,20,12,.86),rgba(7,20,12,.58)) padding-box,
+    repeating-linear-gradient(90deg,rgba(124,227,90,.42) 0 5px,transparent 5px 11px) border-box;
+  background-size:auto, 220% 100%;
+  animation:rx-empty-border 16s linear infinite;
+}
+.rx-empty-icon {
+  display:grid; place-items:center; width:36px; height:36px; margin:0 auto 12px;
+  border:1px solid var(--border); border-radius:12px;
+  color:var(--accent); background:rgba(124,227,90,.08);
+}
+.rx-empty-icon svg { width:19px; height:19px; }
+@keyframes rx-empty-border { to { background-position:0 0,220% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rx-empty { animation:none !important; }
+}
