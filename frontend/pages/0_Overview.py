@@ -108,7 +108,7 @@ for column, icon_path, label, value in _metric_cards:
         'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
         f'<path d="{icon_path}"/></svg></span>'
         f'<span class="rx-metric-label">{escape(label)}</span>'
-        f'<strong class="rx-metric-value">{escape(value)}</strong>'
+        f'<strong class="rx-metric-value" data-testid="stMetricValue">{escape(value)}</strong>'
         '</div>',
         unsafe_allow_html=True,
     )
