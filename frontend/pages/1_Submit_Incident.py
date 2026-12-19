@@ -39,21 +39,17 @@ if not company_options:
     st.stop()
 
 workspace_id = st.session_state.get("workspace")
-workspace_name = next(
+selected_name = next(
     (name for name, company_id in company_options.items() if company_id == workspace_id),
     next(iter(company_options)),
 )
+selected_company_id = company_options[selected_name]
 left, right = st.columns([1.15, .85], gap="large")
 
 with left:
     with glass_card():
         st.markdown("### Incident details")
-        selected_name = st.selectbox(
-            "Company",
-            list(company_options),
-            index=list(company_options).index(workspace_name),
-        )
-        selected_company_id = company_options[selected_name]
+        st.caption(f"Workspace · {selected_name}")
         title = st.text_input("Incident title", placeholder="Order service database timeout")
         service_name = st.text_input("Service", placeholder="order-service")
         environment = st.text_input("Environment", value="production-simulated")
