@@ -86,7 +86,7 @@ section h2 { max-width: 900px; margin: 13px auto 30px; text-align: center; color
 .card .rx-card-foot,.rx-principle-grid .rx-card-foot { position: relative; margin-top: 16px; }
 .rx-principle-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
 .rx-principles h2 { margin-bottom: 26px; }
-.rx-principle-grid article { min-height: 190px; }
+.rx-principle-grid article { grid-column: auto; min-height: 190px; }
 .rx-principle-grid .rx-card-heading { margin-bottom: 16px; }
 
 .end { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; min-height: 300px; margin: 72px 0 0; padding: 54px 24px; border: 1px solid var(--border); border-radius: 24px; background: radial-gradient(ellipse at 50% 0%,rgba(124,227,90,.08),transparent 70%),linear-gradient(160deg,rgba(7,20,12,.82),rgba(7,20,12,.42)); box-shadow: inset 0 1px rgba(232,245,234,.05); text-align: center; }
