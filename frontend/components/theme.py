@@ -176,6 +176,20 @@ def apply_theme(active_page: str = "Overview") -> None:
     except APIError:
         companies = []
     st.session_state["_rx_companies"] = companies
+    company_names = {str(item["id"]): str(item["name"]) for item in companies}
+    selected_company = resolve_workspace(
+        st.session_state.get("workspace"),
+        company_names,
+        st.query_params.get("company"),
+    )
+    widget_company = st.session_state.get("_rx_workspace")
+    if widget_company in company_names:
+        selected_company = widget_company
+    if selected_company:
+        st.session_state["workspace"] = selected_company
+        company_slug = workspace_query_slug(company_names[selected_company])
+        if st.query_params.get("company") != company_slug:
+            st.query_params["company"] = company_slug
 
     with st.container(key="rx-topbar"):
         left, middle, right = st.columns([1.45, 2.9, 2.0], gap="medium", vertical_alignment="center")
