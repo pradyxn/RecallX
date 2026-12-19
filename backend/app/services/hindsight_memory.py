@@ -7,6 +7,7 @@ are eligible for persistent memory.
 """
 
 from dataclasses import dataclass
+import math
 from typing import Any
 
 from hindsight_client import Hindsight
@@ -33,6 +34,35 @@ class HindsightOperationError(RuntimeError):
     """Raised when a Hindsight operation fails."""
 
 
+def _optional_metadata_string(
+    metadata: dict[str, Any],
+    key: str,
+) -> str | None:
+    """Return a non-empty metadata string, ignoring malformed values."""
+
+    value = metadata.get(key)
+
+    if not isinstance(value, str):
+        return None
+
+    value = value.strip()
+    return value or None
+
+
+def _optional_finite_score(value: Any) -> float | None:
+    """Return a finite numeric score, ignoring malformed values."""
+
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return None
+
+    try:
+        score = float(value)
+    except (OverflowError, ValueError):
+        return None
+
+    return score if math.isfinite(score) else None
+
+
 @dataclass(frozen=True)
 class RecalledMemory:
     id: str
@@ -40,6 +70,12 @@ class RecalledMemory:
     memory_type: str
     source_incident_id: str | None = None
     outcome: str = "unknown"
+    tags: tuple[str, ...] = ()
+    service_name: str | None = None
+    category: str | None = None
+    environment: str | None = None
+    scores: dict[str, float | None] | None = None
+    proof_count: int | None = None
 
 
 class HindsightMemory:
@@ -253,6 +289,16 @@ class HindsightMemory:
                     "Use this as contextual operational learning."
                 ),
                 metadata=metadata,
+                tags=[
+                    f"service:{incident.service_name.strip().lower()}",
+                    *(
+                        [f"category:{incident.category.strip().lower()}"]
+                        if incident.category and incident.category.strip()
+                        else []
+                    ),
+                    f"environment:{incident.environment.strip().lower()}",
+                    f"outcome:{outcome.value}",
+                ],
                 document_id=f"recallx-{feedback.id}",
                 retain_async=False,
             )
@@ -298,6 +344,7 @@ class HindsightMemory:
                 bank_id=bank_id,
                 query=query.strip(),
                 budget="mid",
+                rerank={"prune": True, "dedup": True},
             )
 
             results: list[RecalledMemory] = []
@@ -309,7 +356,7 @@ class HindsightMemory:
                     None,
                 ) or {}
 
-                # Extract metadata without assuming it is always a dict.
+                # Normalize optional SDK metadata defensively.
                 if isinstance(metadata, dict):
                     metadata_dict = metadata
                 elif hasattr(metadata, "model_dump"):
@@ -319,26 +366,93 @@ class HindsightMemory:
                 else:
                     metadata_dict = {}
 
+                if not isinstance(metadata_dict, dict):
+                    metadata_dict = {}
+
+                raw_tags = getattr(memory, "tags", None)
+
+                if isinstance(raw_tags, (list, tuple)):
+                    tags = tuple(
+                        tag.strip()
+                        for tag in raw_tags
+                        if isinstance(tag, str) and tag.strip()
+                    )
+                else:
+                    tags = ()
+
+                raw_scores = getattr(memory, "scores", None)
+
+                if isinstance(raw_scores, dict):
+                    scores_dict = raw_scores
+                elif hasattr(raw_scores, "model_dump"):
+                    scores_dict = raw_scores.model_dump()
+                elif hasattr(raw_scores, "__dict__"):
+                    scores_dict = vars(raw_scores)
+                else:
+                    scores_dict = {}
+
+                if not isinstance(scores_dict, dict):
+                    scores_dict = {}
+
+                score_names = (
+                    "final",
+                    "semantic",
+                    "keyword",
+                    "reranker",
+                )
+
+                scores = {
+                    name: _optional_finite_score(scores_dict.get(name))
+                    for name in score_names
+                }
+
+                raw_proof_count = getattr(
+                    memory,
+                    "proof_count",
+                    None,
+                )
+
+                proof_count = (
+                    raw_proof_count
+                    if isinstance(raw_proof_count, int)
+                    and not isinstance(raw_proof_count, bool)
+                    and raw_proof_count >= 0
+                    else None
+                )
+
                 results.append(
                     RecalledMemory(
-                        id=str(
-                            getattr(memory, "id", "") or ""
-                        ),
-                        summary=str(
-                            getattr(memory, "text", "") or ""
-                        ),
+                        id=str(getattr(memory, "id", "") or ""),
+                        summary=str(getattr(memory, "text", "") or ""),
                         memory_type=str(
                             getattr(memory, "type", "unknown")
+                            or "unknown"
                         ),
-                        source_incident_id=metadata_dict.get(
-                            "source_incident_id"
+                        source_incident_id=_optional_metadata_string(
+                            metadata_dict,
+                            "source_incident_id",
                         ),
                         outcome=str(
-                            metadata_dict.get(
-                                "outcome",
-                                "unknown",
-                            )
+                            metadata_dict.get("outcome", "unknown")
+                            or "unknown"
                         ),
+                        tags=tags,
+                        service_name=_optional_metadata_string(
+                            metadata_dict,
+                            "service_name",
+                        ),
+                        category=_optional_metadata_string(
+                            metadata_dict,
+                            "category",
+                        ),
+                        environment=_optional_metadata_string(
+                            metadata_dict,
+                            "environment",
+                        ),
+                        scores=scores if any(
+                            value is not None for value in scores.values()
+                        ) else None,
+                        proof_count=proof_count,
                     )
                 )
 

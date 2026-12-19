@@ -102,9 +102,16 @@ def search_memories(
                     outcome=str(outcome),
                     relevance_reason=(
                         "Retrieved by Hindsight for the supplied "
-                        "search query. No separate relevance score "
-                        "or explanation was supplied."
+                        "search query. Retrieval scores are shown "
+                        "when Hindsight supplies them; they do not "
+                        "independently verify historical facts."
                     ),
+                    tags=list(getattr(memory, "tags", ()) or ()),
+                    service_name=getattr(memory, "service_name", None),
+                    category=getattr(memory, "category", None),
+                    environment=getattr(memory, "environment", None),
+                    scores=getattr(memory, "scores", None),
+                    proof_count=getattr(memory, "proof_count", None),
                 )
             )
 

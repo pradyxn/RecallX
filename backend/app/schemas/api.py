@@ -141,6 +141,12 @@ class RecalledMemory(APIModel):
     summary: str
     outcome: str
     relevance_reason: str
+    tags: list[str] = Field(default_factory=list)
+    service_name: str | None = None
+    category: str | None = None
+    environment: str | None = None
+    scores: dict[str, float | None] | None = None
+    proof_count: int | None = Field(default=None, ge=0)
 
 
 # --------------------------------------------------

@@ -1,3 +1,4 @@
+
 """Synthetic tests for the backend Privacy Guard."""
 
 import pytest
@@ -37,9 +38,14 @@ def test_redacts_api_key(guard):
 
 
 def test_redacts_multiple_secrets(guard):
-    result = guard.sanitize("email=user@example.test ip=198.51.100.22 password=secret-value api_key=key-value")
+    result = guard.sanitize(
+        "email=user@example.test ip=198.51.100.22 "
+        "password=secret-value api_key=key-value"
+    )
     assert result.total_redactions == 4
-    assert set(result.redactions_by_type) == {"email", "ip", "password", "api_key"}
+    assert set(result.redactions_by_type) == {
+        "email", "ip", "password", "api_key"
+    }
 
 
 def test_leaves_ordinary_text_unchanged(guard):
@@ -50,7 +56,9 @@ def test_leaves_ordinary_text_unchanged(guard):
 
 
 def test_custom_pattern(guard):
-    custom_guard = PrivacyGuard(custom_patterns={"customer_ref": r"\bCUST-[0-9]{6}\b"})
+    custom_guard = PrivacyGuard(
+        custom_patterns={"customer_ref": r"\bCUST-[0-9]{6}\b"}
+    )
     result = custom_guard.sanitize("customer=CUST-123456")
     assert "CUST-123456" not in result.sanitized_text
     assert "[REDACTED:CUSTOMER_REF]" in result.sanitized_text
@@ -64,7 +72,11 @@ def test_malformed_input_fails_closed(guard):
 
 def test_scanner_failure_fails_closed(monkeypatch):
     guard = PrivacyGuard()
-    monkeypatch.setattr(guard, "_apply_patterns", lambda text: (_ for _ in ()).throw(RuntimeError("synthetic failure")))
+    monkeypatch.setattr(
+        guard,
+        "_apply_patterns",
+        lambda text: (_ for _ in ()).throw(RuntimeError("synthetic failure")),
+    )
     with pytest.raises(PrivacyScanError):
         guard.sanitize("password=synthetic-secret")
 
@@ -75,7 +87,10 @@ def test_invalid_custom_regex_fails_closed_at_initialization():
 
 
 def test_redacts_quoted_json_password_and_api_key(guard):
-    result = guard.sanitize('{"password":"synthetic-password", "api_key":"synthetic-api-token"}')
+    result = guard.sanitize(
+        '{"password":"synthetic-password", '
+        '"api_key":"synthetic-api-token"}'
+    )
     assert "synthetic-password" not in result.sanitized_text
     assert "synthetic-api-token" not in result.sanitized_text
     assert result.redactions_by_type["password"] == 1
@@ -92,3 +107,17 @@ def test_redacts_bearer_token(guard):
 def test_custom_pattern_cannot_match_empty_string():
     with pytest.raises(PrivacyScanError):
         PrivacyGuard(custom_patterns={"empty": r".*"})
+
+
+def test_redacts_private_key_block(guard):
+    private_key = (
+        "-----BEGIN RSA PRIVATE KEY-----\n"
+        "synthetic-private-key-content\n"
+        "-----END RSA PRIVATE KEY-----"
+    )
+
+    result = guard.sanitize(f"config={private_key}")
+
+    assert "synthetic-private-key-content" not in result.sanitized_text
+    assert "BEGIN RSA PRIVATE KEY" not in result.sanitized_text
+    assert result.redactions_by_type["private_key"] == 1

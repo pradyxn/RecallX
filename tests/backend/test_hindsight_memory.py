@@ -1,6 +1,7 @@
 
 from types import SimpleNamespace
 
+import math
 import pytest
 
 from backend.app.models.domain import (
@@ -108,6 +109,10 @@ def test_successful_feedback_is_retained(
     assert saved["retain_async"] is False
     assert "Engineer-confirmed root cause" in saved["content"]
     assert "Verified resolution" in saved["content"]
+    assert "service:order-service" in saved["tags"]
+    assert "category:database" in saved["tags"]
+    assert "environment:production" in saved["tags"]
+    assert "outcome:confirmed_success" in saved["tags"]
 
 
 def test_failed_retention_is_reported(
@@ -155,8 +160,20 @@ def test_recall_returns_memory_details(configured_banks):
         text="A previous database timeout was resolved by increasing the pool.",
         type="world",
         metadata={
-            "source_incident_id": "incident-previous"
+            "source_incident_id": "incident-previous",
+            "service_name": "order-service",
+            "category": "database",
+            "environment": "production",
+            "outcome": "confirmed_success",
         },
+        tags=["service:order-service", "category:database"],
+        scores=SimpleNamespace(
+            final=0.91,
+            semantic=0.88,
+            keyword=0.72,
+            reranker=0.95,
+        ),
+        proof_count=3,
     )
 
     client = FakeHindsightClient(memories=[fake_memory])
@@ -172,8 +189,27 @@ def test_recall_returns_memory_details(configured_banks):
     assert results[0].id == "memory-001"
     assert results[0].source_incident_id == "incident-previous"
     assert "increasing the pool" in results[0].summary
+    assert results[0].tags == (
+        "service:order-service",
+        "category:database",
+    )
+    assert results[0].service_name == "order-service"
+    assert results[0].category == "database"
+    assert results[0].environment == "production"
+    assert results[0].outcome == "confirmed_success"
+    assert results[0].scores == {
+        "final": 0.91,
+        "semantic": 0.88,
+        "keyword": 0.72,
+        "reranker": 0.95,
+    }
+    assert results[0].proof_count == 3
 
     assert client.recall_calls[0]["bank_id"] == "technova-test-bank"
+    assert client.recall_calls[0]["rerank"] == {
+        "prune": True,
+        "dedup": True,
+    }
 
 
 def test_each_company_uses_its_own_bank(configured_banks):
@@ -220,3 +256,156 @@ def test_recall_rejects_invalid_limit(configured_banks):
 
     with pytest.raises(ValueError):
         memory.recall("technova", "database timeout", limit=0)
+
+
+def test_recall_ignores_malformed_optional_metadata(configured_banks):
+    fake_memory = SimpleNamespace(
+        id="memory-malformed",
+        text="Previous payment API incident.",
+        type="experience",
+        metadata={
+            "source_incident_id": "incident-previous",
+            "service_name": 123,
+            "category": None,
+            "environment": {"unexpected": "object"},
+        },
+        tags=["service:payment-api", 123],
+        scores=SimpleNamespace(
+            final="not-a-number",
+            semantic=0.8,
+            keyword=None,
+            reranker=False,
+        ),
+        proof_count=True,
+    )
+
+    client = FakeHindsightClient(memories=[fake_memory])
+    memory = HindsightMemory(client=client)
+
+    results = memory.recall(
+        company_id="technova",
+        query="payment API incident",
+    )
+
+    assert len(results) == 1
+    assert results[0].service_name is None
+    assert results[0].category is None
+    assert results[0].environment is None
+    assert results[0].tags == ("service:payment-api",)
+    assert results[0].scores == {
+        "final": None,
+        "semantic": 0.8,
+        "keyword": None,
+        "reranker": None,
+    }
+    assert results[0].proof_count is None
+
+
+@pytest.mark.parametrize(
+    "source_incident_id",
+    [None, 123, {"unexpected": "object"}, "", "   "],
+)
+def test_recall_ignores_invalid_source_incident_id(
+    configured_banks,
+    source_incident_id,
+):
+    fake_memory = SimpleNamespace(
+        id="memory-invalid-source",
+        text="Previous incident memory.",
+        type="world",
+        metadata={"source_incident_id": source_incident_id},
+        tags=[],
+        scores=None,
+        proof_count=None,
+    )
+
+    client = FakeHindsightClient(memories=[fake_memory])
+    memory = HindsightMemory(client=client)
+
+    results = memory.recall("technova", "previous incident")
+
+    assert len(results) == 1
+    assert results[0].source_incident_id is None
+
+
+def test_recall_preserves_valid_source_incident_id(configured_banks):
+    fake_memory = SimpleNamespace(
+        id="memory-valid-source",
+        text="Previous incident memory.",
+        type="world",
+        metadata={"source_incident_id": "incident-previous"},
+        tags=[],
+        scores=None,
+        proof_count=None,
+    )
+
+    client = FakeHindsightClient(memories=[fake_memory])
+    memory = HindsightMemory(client=client)
+
+    results = memory.recall("technova", "previous incident")
+
+    assert results[0].source_incident_id == "incident-previous"
+
+
+def test_recall_rejects_non_finite_scores(configured_banks):
+    fake_memory = SimpleNamespace(
+        id="memory-non-finite",
+        text="Memory with malformed scores.",
+        type="world",
+        metadata={"source_incident_id": "incident-previous"},
+        tags=[],
+        scores=SimpleNamespace(
+            final=float("nan"),
+            semantic=float("inf"),
+            keyword=float("-inf"),
+            reranker=0.75,
+        ),
+        proof_count=1,
+    )
+
+    client = FakeHindsightClient(memories=[fake_memory])
+    memory = HindsightMemory(client=client)
+
+    results = memory.recall("technova", "database incident")
+
+    assert len(results) == 1
+    assert results[0].scores == {
+        "final": None,
+        "semantic": None,
+        "keyword": None,
+        "reranker": 0.75,
+    }
+
+    assert all(
+        value is None or math.isfinite(value)
+        for value in results[0].scores.values()
+    )
+
+
+def test_recall_preserves_finite_scores(configured_banks):
+    fake_memory = SimpleNamespace(
+        id="memory-finite",
+        text="Memory with valid scores.",
+        type="world",
+        metadata={},
+        tags=[],
+        scores=SimpleNamespace(
+            final=0.91,
+            semantic=0.82,
+            keyword=0.73,
+            reranker=0.64,
+        ),
+        proof_count=2,
+    )
+
+    client = FakeHindsightClient(memories=[fake_memory])
+    memory = HindsightMemory(client=client)
+
+    results = memory.recall("technova", "database incident")
+
+    assert results[0].scores == {
+        "final": 0.91,
+        "semantic": 0.82,
+        "keyword": 0.73,
+        "reranker": 0.64,
+    }

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import time
@@ -20,11 +21,49 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = ROOT / "data"
 
 RETRIEVAL_CASES = [
-    {"company_id": "technova", "query": "order-service database connection acquisition timeout pool saturation", "expected_title": "First database connection timeout"},
-    {"company_id": "technova", "query": "similar order database timeout active connections waiting requests", "expected_title": "Similar order database timeout"},
-    {"company_id": "cloudworks", "query": "payment gateway upstream HTTP 502 bad gateway proxy", "expected_title": "Payment API gateway HTTP 502"},
-    {"company_id": "technova", "query": "database host unreachable packet loss application subnet network route", "expected_title": "Database timeout caused by network connectivity"},
-    {"company_id": "technova", "query": "order persistence connection timeout database pool wait queue", "expected_title": "First database connection timeout"},
+    {
+        "company_id": "technova",
+        "query": "order-service database connection acquisition timeout pool saturation",
+        "expected_relevance": {
+            "First database connection timeout": 3,
+            "Similar order database timeout": 3,
+            "Database timeout caused by network connectivity": 1,
+        },
+    },
+    {
+        "company_id": "technova",
+        "query": "similar order database timeout active connections waiting requests",
+        "expected_relevance": {
+            "First database connection timeout": 3,
+            "Similar order database timeout": 3,
+            "Database timeout caused by network connectivity": 1,
+        },
+    },
+    {
+        "company_id": "cloudworks",
+        "query": "payment gateway upstream HTTP 502 bad gateway proxy",
+        "expected_relevance": {
+            "Payment API gateway HTTP 502": 3,
+        },
+    },
+    {
+        "company_id": "technova",
+        "query": "database host unreachable packet loss application subnet network route",
+        "expected_relevance": {
+            "Database timeout caused by network connectivity": 3,
+            "First database connection timeout": 1,
+            "Similar order database timeout": 1,
+        },
+    },
+    {
+        "company_id": "technova",
+        "query": "order persistence connection timeout database pool wait queue",
+        "expected_relevance": {
+            "First database connection timeout": 3,
+            "Similar order database timeout": 3,
+            "Database timeout caused by network connectivity": 1,
+        },
+    },
 ]
 
 ANALYSIS_CASES = [
@@ -56,10 +95,80 @@ def find_expected_id(client: httpx.Client, company_id: str, expected_title: str)
     return None
 
 
+def deduplicate_retrieved_ids(retrieved_ids: list[str | None]) -> list[str]:
+    """Keep the first occurrence of each non-empty incident ID."""
+    unique_ids = []
+    seen = set()
+    for item_id in retrieved_ids:
+        if not isinstance(item_id, str) or not item_id or item_id in seen:
+            continue
+        seen.add(item_id)
+        unique_ids.append(item_id)
+    return unique_ids
+
+
+def retrieval_metrics(
+    retrieved_ids: list[str | None],
+    relevance_by_id: dict[str, int],
+    k: int = 5,
+) -> dict:
+    """Calculate top-k metrics using unique retrieved IDs and graded relevance.
+
+    Precision@k uses k as its denominator, even when fewer than k results
+    are returned. Duplicate IDs count only at their first occurrence.
+    """
+
+    if k <= 0:
+        raise ValueError("k must be greater than zero.")
+
+    retrieved = deduplicate_retrieved_ids(retrieved_ids)[:k]
+    grades = [relevance_by_id.get(item_id, 0) for item_id in retrieved]
+
+    relevant_total = sum(
+        1 for grade in relevance_by_id.values() if grade > 0
+    )
+    relevant_retrieved = sum(1 for grade in grades if grade > 0)
+
+    precision = relevant_retrieved / k
+    recall = (
+        relevant_retrieved / relevant_total
+        if relevant_total else None
+    )
+
+    reciprocal_rank = next(
+        (1 / rank for rank, grade in enumerate(grades, start=1) if grade > 0),
+        0.0,
+    )
+
+    def dcg(values: list[int]) -> float:
+        return sum(
+            (2 ** grade - 1) / math.log2(index + 2)
+            for index, grade in enumerate(values)
+        )
+
+    ideal_grades = sorted(
+        (grade for grade in relevance_by_id.values() if grade > 0),
+        reverse=True,
+    )[:k]
+
+    ideal_dcg = dcg(ideal_grades)
+    ndcg = dcg(grades) / ideal_dcg if ideal_dcg else None
+
+    return {
+        f"precision_at_{k}": round(precision, 4),
+        f"recall_at_{k}": round(recall, 4) if recall is not None else None,
+        f"mrr_at_{k}": round(reciprocal_rank, 4),
+        f"ndcg_at_{k}": round(ndcg, 4) if ndcg is not None else None,
+        "relevant_retrieved": relevant_retrieved,
+        "relevant_expected": relevant_total,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default=str(OUTPUT_DIR / "memory_evaluation.json"))
     parser.add_argument("--non-interactive", action="store_true", help="Skip manual timing and root-cause review prompts.")
+    parser.add_argument("--retrieval-only", action="store_true", help="Skip creating and investigating evaluation incidents.")
     args = parser.parse_args()
 
     if os.getenv("RECALLX_API_MODE", "mock").lower() != "real":
@@ -72,6 +181,7 @@ def main() -> int:
         "analysis_cases": [],
         "recall_at_1": None,
         "recall_at_1_denominator": 0,
+        "retrieval_metrics": {},
         "root_cause_accuracy": {"correct": None, "reviewed": 0, "note": "Requires manual correctness review; not inferred from wording."},
         "time_to_useful_diagnosis": {"measurements": [], "note": "Manual reviewer timing; skipped in non-interactive mode."},
         "measured_api_latency_ms": [],
@@ -83,32 +193,111 @@ def main() -> int:
 
         retrieval_hits = 0
         retrieval_measured = 0
+        metric_results = []
+
         for case in RETRIEVAL_CASES:
             started = time.perf_counter()
-            expected_id = find_expected_id(client, case["company_id"], case["expected_title"])
-            result = call(client, "GET", "/api/v1/memories/search", params={"company_id": case["company_id"], "q": case["query"], "limit": 5})
-            elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+
+            expected_ids = {}
+            missing_titles = []
+
+            for title, grade in case["expected_relevance"].items():
+                incident_id = find_expected_id(
+                    client, case["company_id"], title
+                )
+                if incident_id:
+                    expected_ids[incident_id] = grade
+                else:
+                    missing_titles.append(title)
+
+            result = call(
+                client,
+                "GET",
+                "/api/v1/memories/search",
+                params={
+                    "company_id": case["company_id"],
+                    "q": case["query"],
+                    "limit": 5,
+                },
+            )
+
+            elapsed_ms = round(
+                (time.perf_counter() - started) * 1000, 2
+            )
             items = result.get("items", [])
-            first_id = items[0].get("source_incident_id") if items else None
-            hit = (first_id == expected_id) if expected_id else None
-            if expected_id:
+            raw_retrieved_ids = [
+                item.get("source_incident_id") for item in items
+            ]
+            retrieved_ids = deduplicate_retrieved_ids(raw_retrieved_ids)
+
+            ground_truth_complete = not missing_titles and bool(expected_ids)
+
+            metrics = (
+                retrieval_metrics(retrieved_ids, expected_ids)
+                if ground_truth_complete else None
+            )
+
+            first_id = retrieved_ids[0] if retrieved_ids else None
+            top_hit = (
+                expected_ids.get(first_id, 0) > 0
+                if ground_truth_complete else None
+            )
+
+            if ground_truth_complete:
                 retrieval_measured += 1
-                retrieval_hits += int(hit)
+                retrieval_hits += int(bool(top_hit))
+
+            if metrics:
+                metric_results.append(metrics)
+
             report["retrieval_cases"].append({
                 **case,
-                "expected_source_incident_id": expected_id,
-                "top_source_incident_id": first_id,
-                "retrieved_count": len(items),
-                "recall_at_1_hit": hit if expected_id else None,
-                "manual_review_required": expected_id is None,
+                "expected_source_incident_ids": expected_ids,
+                "missing_expected_titles": missing_titles,
+                "raw_retrieved_source_incident_ids": raw_retrieved_ids,
+                "retrieved_source_incident_ids": retrieved_ids,
+                "retrieved_relevance_grades": [
+                    expected_ids.get(item_id, 0)
+                    for item_id in retrieved_ids
+                ],
+                "top_result_relevant": top_hit,
+                "metrics_at_5": metrics,
+                "ground_truth_complete": ground_truth_complete,
+                "manual_review_required": not ground_truth_complete,
                 "elapsed_ms": elapsed_ms,
             })
+
         report["recall_at_1_denominator"] = retrieval_measured
-        report["recall_at_1"] = round(retrieval_hits / retrieval_measured, 4) if retrieval_measured else None
+        report["recall_at_1"] = (
+            round(retrieval_hits / retrieval_measured, 4)
+            if retrieval_measured else None
+        )
+
+        metric_names = (
+            "precision_at_5",
+            "recall_at_5",
+            "mrr_at_5",
+            "ndcg_at_5",
+        )
+
+        report["retrieval_metrics"] = {
+            name: (
+                round(
+                    sum(result[name] for result in metric_results
+                        if result[name] is not None)
+                    / sum(1 for result in metric_results
+                          if result[name] is not None),
+                    4,
+                )
+                if any(result[name] is not None for result in metric_results)
+                else None
+            )
+            for name in metric_names
+        }
 
         root_correct = 0
         root_reviewed = 0
-        for index, case in enumerate(ANALYSIS_CASES, start=1):
+        for index, case in enumerate(ANALYSIS_CASES if not args.retrieval_only else [], start=1):
             created = call(client, "POST", "/api/v1/incidents", json={
                 "company_id": case["company_id"],
                 "title": case["title"],
@@ -149,6 +338,10 @@ def main() -> int:
                 report["measured_api_latency_ms"].append({"case": index, "memory_enabled": enabled, "elapsed_ms": api_elapsed_ms})
             report["analysis_cases"].append({**case, "incident_id": incident_id, **run_results})
 
+    if args.retrieval_only:
+        report["analysis_skipped"] = True
+        report["analysis_skip_reason"] = "Retrieval-only evaluation requested."
+
     report["root_cause_accuracy"] = {
         "correct": root_correct if root_reviewed else None,
         "reviewed": root_reviewed,
@@ -165,6 +358,7 @@ def main() -> int:
     print(json.dumps({
         "output": str(output),
         "recall_at_1": report["recall_at_1"],
+        "retrieval_metrics": report["retrieval_metrics"],
         "root_cause_accuracy": report["root_cause_accuracy"],
         "retrieval_cases": len(report["retrieval_cases"]),
         "analysis_cases": len(report["analysis_cases"]),

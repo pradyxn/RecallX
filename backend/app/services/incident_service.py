@@ -345,11 +345,16 @@ class IncidentService:
             try:
                 memory_results = self._get_hindsight_memory().recall(
                     company_id=incident.company_id,
-                    query=(
-                        f"{incident.title}. "
-                        f"Service: {incident.service_name}. "
-                        f"Environment: {incident.environment}. "
-                        f"{incident.sanitized_content}"
+                    query=" ".join(
+                        part for part in [
+                            incident.title,
+                            f"Service: {incident.service_name}.",
+                            f"Category: {incident.category}."
+                            if incident.category else None,
+                            f"Environment: {incident.environment}.",
+                            incident.sanitized_content,
+                        ]
+                        if part
                     ),
                     limit=5,
                 )
@@ -412,9 +417,17 @@ class IncidentService:
                             outcome=str(memory_outcome),
                             relevance_reason=(
                                 "Retrieved by Hindsight for the "
-                                "current incident query. No separate "
-                                "relevance score was supplied."
+                                "current incident query. Retrieval "
+                                "scores, when available, are evidence "
+                                "of retrieval relevance, not proof "
+                                "that the historical facts are verified."
                             ),
+                            tags=list(getattr(memory, "tags", ()) or ()),
+                            service_name=getattr(memory, "service_name", None),
+                            category=getattr(memory, "category", None),
+                            environment=getattr(memory, "environment", None),
+                            scores=getattr(memory, "scores", None),
+                            proof_count=getattr(memory, "proof_count", None),
                         )
                     )
 
